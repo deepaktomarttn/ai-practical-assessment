@@ -1,8 +1,16 @@
 import './EmptyState.css';
 
-function EmptyState({ title, message, action, className = '' }) {
+function EmptyState({ title, message, action, className = '', panel = false }) {
+  const classes = [
+    'ui-empty-state',
+    panel ? 'ui-empty-state--panel' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div className={['ui-empty-state', className].filter(Boolean).join(' ')}>
+    <div className={classes}>
       <div className="ui-empty-state__icon" aria-hidden="true">
         ∅
       </div>

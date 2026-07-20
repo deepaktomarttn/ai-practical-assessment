@@ -3,14 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import PageContainer from '../components/layout/PageContainer';
 import PageHeader from '../components/layout/PageHeader';
 import TicketForm from '../components/tickets/TicketForm';
-import { ErrorMessage, LoadingSpinner } from '../components/ui';
+import { Button, ErrorMessage, LoadingSpinner } from '../components/ui';
 import { EMPTY_TICKET_FORM } from '../constants/ticket';
 import { ROUTES, ticketDetailsPath } from '../routes/routes';
 import ticketService from '../services/ticketService';
 import { getCurrentUserId, setCurrentUserId } from '../services/userContext';
 import userService from '../services/userService';
 import { toTicketCreatePayload, validateTicketForm } from '../utils/validateTicketForm';
-import './CreateTicketPage.css';
 
 function CreateTicketPage() {
   const navigate = useNavigate();
@@ -104,19 +103,19 @@ function CreateTicketPage() {
   const renderContent = () => {
     if (isLoadingUsers) {
       return (
-        <div className="create-ticket-page__state">
-          <LoadingSpinner size="lg" label="Loading form..." />
+        <div className="page-state">
+          <LoadingSpinner size="lg" label="Loading form..." centered />
         </div>
       );
     }
 
     if (loadError) {
       return (
-        <div className="create-ticket-page__state">
+        <div className="page-state page-state--wide">
           <ErrorMessage title="Unable to load form" message={loadError} />
-          <button type="button" className="btn btn--secondary" onClick={loadUsers}>
+          <Button variant="secondary" onClick={loadUsers}>
             Try again
-          </button>
+          </Button>
         </div>
       );
     }
@@ -144,7 +143,7 @@ function CreateTicketPage() {
         backTo={ROUTES.TICKETS}
         backLabel="Back to Tickets"
       />
-      <div className="page-container__body create-ticket-page__body">
+      <div className="page-container__body">
         {renderContent()}
       </div>
     </PageContainer>

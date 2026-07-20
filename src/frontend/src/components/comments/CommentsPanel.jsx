@@ -34,7 +34,7 @@ function CommentsPanel({ ticketId, initialComments = [], onCommentsUpdated }) {
     if (isLoading) {
       return (
         <div className="comments-panel__state">
-          <LoadingSpinner label="Loading comments..." />
+          <LoadingSpinner label="Loading comments..." centered />
         </div>
       );
     }

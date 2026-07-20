@@ -1,54 +1,15 @@
 .app-header__actions {
   display: flex;
   align-items: center;
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
 }
 
 .app-header__placeholder {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: 6px 12px;
   border: 1px dashed var(--color-border);
-  border-radius: var(--radius);
-}
-
-.app-header__placeholder-btn {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: var(--spacing-sm) var(--spacing-md);
-  cursor: not-allowed;
-  opacity: 0.7;
-}
-
-@media (max-width: 768px) {
-  .app-header {
-    flex-wrap: wrap;
-    padding: var(--spacing-sm) var(--spacing-md);
-  }
-
-  .app-header__nav {
-    order: 3;
-    width: 100%;
-    flex-wrap: wrap;
-    gap: var(--spacing-xs);
-  }
-
-  .app-header__actions {
-    margin-left: auto;
-  }
-
-  .nav-link {
-    flex: 1 1 auto;
-    text-align: center;
-    min-width: fit-content;
-  }
-}
-
-@media (max-width: 480px) {
-  .app-header__actions {
-    display: none;
-  }
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
 }

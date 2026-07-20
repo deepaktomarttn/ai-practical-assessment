@@ -9,6 +9,13 @@
   color: var(--color-text-muted);
 }
 
+.ui-empty-state--panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
 .ui-empty-state__icon {
   display: flex;
   align-items: center;
@@ -18,21 +25,24 @@
   border-radius: 50%;
   background-color: var(--color-bg);
   border: 1px dashed var(--color-border);
-  font-size: 1.25rem;
-  margin-bottom: var(--spacing-sm);
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--spacing-xs);
+  color: var(--color-text-muted);
 }
 
 .ui-empty-state__title {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--font-size-lg);
   font-weight: 600;
+  line-height: var(--line-height-tight);
   color: var(--color-text);
 }
 
 .ui-empty-state__message {
   margin: 0;
   max-width: 28rem;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
 }
 
 .ui-empty-state__action {

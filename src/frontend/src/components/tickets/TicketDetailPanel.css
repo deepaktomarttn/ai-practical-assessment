@@ -1,6 +1,7 @@
 .ticket-detail-panel__title {
-  font-size: 1.25rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
+  line-height: var(--line-height-tight);
 }
 
 .ticket-detail-panel__section {
@@ -10,24 +11,27 @@
 }
 
 .ticket-detail-panel__section-title {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
 }
 
 .ticket-detail-panel__description {
   margin: 0;
   white-space: pre-wrap;
-  line-height: 1.6;
+  line-height: var(--line-height-relaxed);
+  font-size: var(--font-size-sm);
 }
 
 .ticket-detail-panel__meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-md);
+  gap: var(--spacing-md) var(--spacing-lg);
   margin: 0;
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--color-border);
 }
 
 .ticket-detail-panel__field {
@@ -42,12 +46,13 @@
   font-weight: 600;
   color: var(--color-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
 }
 
 .ticket-detail-panel__value {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
 }
 
 @media (max-width: 640px) {

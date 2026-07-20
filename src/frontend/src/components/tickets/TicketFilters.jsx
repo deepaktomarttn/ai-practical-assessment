@@ -1,7 +1,7 @@
 import { EMPTY_TICKET_FILTERS, TICKET_PRIORITIES, TICKET_STATUSES } from '../../constants/ticket';
 import { hasActiveFilters } from '../../utils/ticketFilters';
 import Card from '../ui/Card';
-import { Button, Input, Select } from '../ui';
+import { Button, Input, LoadingSpinner, Select } from '../ui';
 import './TicketFilters.css';
 
 function TicketFilters({
@@ -23,7 +23,7 @@ function TicketFilters({
         <h2 className="ticket-filters__title">Search &amp; Filter</h2>
         {isRefreshing && (
           <span className="ticket-filters__refreshing" aria-live="polite">
-            Updating...
+            <LoadingSpinner size="sm" label="Updating..." />
           </span>
         )}
       </div>

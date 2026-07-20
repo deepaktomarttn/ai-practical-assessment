@@ -7,10 +7,21 @@
   top: calc(100% + var(--spacing-sm));
   right: 0;
   z-index: 20;
-  width: min(20rem, 80vw);
+  width: min(22rem, calc(100vw - 2 * var(--spacing-md)));
 }
 
 .export-button__feedback .ui-success-message,
 .export-button__feedback .ui-error-message {
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
+}
+
+@media (max-width: 768px) {
+  .export-button__feedback {
+    position: fixed;
+    top: auto;
+    right: var(--spacing-md);
+    left: var(--spacing-md);
+    bottom: var(--spacing-md);
+    width: auto;
+  }
 }

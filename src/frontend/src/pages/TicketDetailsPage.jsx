@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import CommentsPanel from '../components/comments/CommentsPanel';
 import PageContainer from '../components/layout/PageContainer';
 import PageHeader from '../components/layout/PageHeader';
@@ -8,7 +8,6 @@ import StatusControl from '../components/tickets/StatusControl';
 import { Button, EmptyState, ErrorMessage, LoadingSpinner, SuccessMessage } from '../components/ui';
 import { ROUTES, ticketEditPath } from '../routes/routes';
 import ticketService from '../services/ticketService';
-import './TicketDetailsPage.css';
 
 function TicketDetailsPage() {
   const { ticketId } = useParams();
@@ -57,8 +56,8 @@ function TicketDetailsPage() {
   const renderContent = () => {
     if (isLoading) {
       return (
-        <div className="ticket-details-page__state">
-          <LoadingSpinner size="lg" label="Loading ticket..." />
+        <div className="page-state">
+          <LoadingSpinner size="lg" label="Loading ticket..." centered />
         </div>
       );
     }
@@ -66,12 +65,13 @@ function TicketDetailsPage() {
     if (isNotFound) {
       return (
         <EmptyState
+          panel
           title="Ticket not found"
           message={`Ticket #${ticketId} does not exist or may have been removed.`}
           action={
-            <Link to={ROUTES.TICKETS} className="btn btn--primary">
+            <Button to={ROUTES.TICKETS} variant="primary">
               Back to Tickets
-            </Link>
+            </Button>
           }
         />
       );
@@ -79,7 +79,7 @@ function TicketDetailsPage() {
 
     if (error) {
       return (
-        <div className="ticket-details-page__state">
+        <div className="page-state page-state--wide">
           <ErrorMessage title="Unable to load ticket" message={error} />
           <Button variant="secondary" onClick={loadTicket}>
             Try again
@@ -120,13 +120,13 @@ function TicketDetailsPage() {
         backLabel="Back to Tickets"
         actions={
           !isLoading && !isNotFound && !error && ticket ? (
-            <Link to={ticketEditPath(ticketId)} className="btn btn--secondary">
+            <Button to={ticketEditPath(ticketId)} variant="secondary">
               Edit Ticket
-            </Link>
+            </Button>
           ) : null
         }
       />
-      <div className="page-container__body ticket-details-page__body">
+      <div className="page-container__body">
         {successMessage && (
           <SuccessMessage
             title={successTitle}

@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom';
 import PageContainer from '../components/layout/PageContainer';
 import PageHeader from '../components/layout/PageHeader';
+import { Button, EmptyState } from '../components/ui';
 import { ROUTES } from '../routes/routes';
 
 function NotFoundPage() {
@@ -11,9 +11,16 @@ function NotFoundPage() {
         description="The page you are looking for does not exist."
       />
       <div className="page-container__body">
-        <Link to={ROUTES.DASHBOARD} className="btn btn--primary">
-          Back to Dashboard
-        </Link>
+        <EmptyState
+          panel
+          title="Page not found"
+          message="Check the URL or return to the dashboard."
+          action={
+            <Button to={ROUTES.DASHBOARD} variant="primary">
+              Back to Dashboard
+            </Button>
+          }
+        />
       </div>
     </PageContainer>
   );

@@ -4,9 +4,9 @@
   justify-content: space-between;
   gap: var(--spacing-md);
   padding: var(--spacing-md);
-  border: 1px solid #fecaca;
-  border-radius: var(--radius);
-  background-color: #fef2f2;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-danger-subtle);
   color: #991b1b;
 }
 
@@ -14,15 +14,19 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
+  min-width: 0;
 }
 
 .ui-error-message__title {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: var(--line-height-tight);
 }
 
 .ui-error-message__text {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
 }
 
 .ui-error-message__dismiss {
@@ -30,7 +34,7 @@
   width: 1.75rem;
   height: 1.75rem;
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font-size: 1.25rem;
@@ -40,4 +44,9 @@
 
 .ui-error-message__dismiss:hover {
   background-color: rgba(220, 38, 38, 0.1);
+}
+
+.ui-error-message__dismiss:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-danger);
 }

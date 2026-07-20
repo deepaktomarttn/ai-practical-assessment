@@ -4,9 +4,9 @@
   justify-content: space-between;
   gap: var(--spacing-md);
   padding: var(--spacing-md);
-  border: 1px solid #bbf7d0;
-  border-radius: var(--radius);
-  background-color: #f0fdf4;
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-success-subtle);
   color: #166534;
 }
 
@@ -14,15 +14,19 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
+  min-width: 0;
 }
 
 .ui-success-message__title {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: var(--line-height-tight);
 }
 
 .ui-success-message__text {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
 }
 
 .ui-success-message__dismiss {
@@ -30,12 +34,17 @@
   width: 1.75rem;
   height: 1.75rem;
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
+}
+
+.ui-success-message__dismiss:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.2);
 }
 
 .ui-success-message__dismiss:hover {

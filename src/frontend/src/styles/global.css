@@ -1,23 +1,41 @@
 :root {
   --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;
+  --color-primary-subtle: #eff6ff;
   --color-danger: #dc2626;
+  --color-danger-subtle: #fef2f2;
+  --color-danger-border: #fecaca;
   --color-success: #16a34a;
+  --color-success-subtle: #f0fdf4;
+  --color-success-border: #bbf7d0;
   --color-warning: #d97706;
   --color-bg: #f9fafb;
   --color-surface: #ffffff;
   --color-border: #e5e7eb;
   --color-text: #111827;
   --color-text-muted: #6b7280;
-  --radius: 6px;
+  --radius: 8px;
+  --radius-sm: 6px;
   --spacing-xs: 4px;
   --spacing-sm: 8px;
   --spacing-md: 16px;
   --spacing-lg: 24px;
   --spacing-xl: 32px;
+  --spacing-2xl: 48px;
   --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 1.75rem;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.6;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
   --max-content-width: 1200px;
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  --focus-ring-danger: 0 0 0 3px rgba(220, 38, 38, 0.15);
 }
 
 *,
@@ -33,9 +51,10 @@ html {
 body {
   margin: 0;
   font-family: var(--font-family);
+  font-size: var(--font-size-base);
   background-color: var(--color-bg);
   color: var(--color-text);
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -63,6 +82,38 @@ textarea {
   font: inherit;
 }
 
+/* Shared page-level loading, error, and empty containers */
+.page-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-xl) var(--spacing-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.page-state--wide {
+  align-items: stretch;
+  text-align: left;
+}
+
+.page-state .ui-error-message,
+.page-state .ui-success-message {
+  width: 100%;
+  max-width: 36rem;
+}
+
+.page-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
 .placeholder-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -72,45 +123,13 @@ textarea {
 }
 
 .placeholder-card p {
-  margin: 0 0 var(--spacing-md);
+  margin: 0;
   color: var(--color-text-muted);
+  line-height: var(--line-height-relaxed);
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--spacing-sm) var(--spacing-md);
-  border-radius: var(--radius);
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: none;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.btn:hover {
-  text-decoration: none;
-}
-
-.btn--primary {
-  background-color: var(--color-primary);
-  color: #ffffff;
-}
-
-.btn--primary:hover {
-  background-color: var(--color-primary-hover);
-  color: #ffffff;
-}
-
-.btn--secondary {
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  border-color: var(--color-border);
-}
-
-.btn--secondary:hover {
-  background-color: var(--color-bg);
-  color: var(--color-text);
+@media (max-width: 640px) {
+  .page-state {
+    padding: var(--spacing-lg) var(--spacing-md);
+  }
 }

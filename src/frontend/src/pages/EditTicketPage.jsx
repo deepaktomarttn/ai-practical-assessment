@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import PageContainer from '../components/layout/PageContainer';
 import PageHeader from '../components/layout/PageHeader';
 import TicketForm from '../components/tickets/TicketForm';
@@ -12,7 +12,6 @@ import {
   toTicketUpdatePayload,
   validateTicketForm,
 } from '../utils/validateTicketForm';
-import './EditTicketPage.css';
 
 function EditTicketPage() {
   const { ticketId } = useParams();
@@ -115,8 +114,8 @@ function EditTicketPage() {
   const renderContent = () => {
     if (isLoading) {
       return (
-        <div className="edit-ticket-page__state">
-          <LoadingSpinner size="lg" label="Loading ticket..." />
+        <div className="page-state">
+          <LoadingSpinner size="lg" label="Loading ticket..." centered />
         </div>
       );
     }
@@ -124,12 +123,13 @@ function EditTicketPage() {
     if (isNotFound) {
       return (
         <EmptyState
+          panel
           title="Ticket not found"
           message={`Ticket #${ticketId} does not exist or may have been removed.`}
           action={
-            <Link to={ROUTES.TICKETS} className="btn btn--primary">
+            <Button to={ROUTES.TICKETS} variant="primary">
               Back to Tickets
-            </Link>
+            </Button>
           }
         />
       );
@@ -137,7 +137,7 @@ function EditTicketPage() {
 
     if (loadError) {
       return (
-        <div className="edit-ticket-page__state">
+        <div className="page-state page-state--wide">
           <ErrorMessage title="Unable to load ticket" message={loadError} />
           <Button variant="secondary" onClick={loadFormData}>
             Try again
@@ -170,7 +170,7 @@ function EditTicketPage() {
         backTo={ticketDetailsPath(ticketId)}
         backLabel="Back to Ticket"
       />
-      <div className="page-container__body edit-ticket-page__body">
+      <div className="page-container__body">
         {renderContent()}
       </div>
     </PageContainer>

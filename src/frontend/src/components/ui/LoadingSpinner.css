@@ -6,6 +6,11 @@
   color: var(--color-text-muted);
 }
 
+.ui-spinner--centered {
+  width: 100%;
+  padding: var(--spacing-lg) 0;
+}
+
 .ui-spinner__circle {
   border: 3px solid var(--color-border);
   border-top-color: var(--color-primary);
@@ -30,7 +35,8 @@
 }
 
 .ui-spinner__label {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
 }
 
 @keyframes ui-spinner-spin {

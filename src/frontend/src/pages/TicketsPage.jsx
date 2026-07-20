@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import PageContainer from '../components/layout/PageContainer';
 import PageHeader from '../components/layout/PageHeader';
 import TicketFilters from '../components/tickets/TicketFilters';
@@ -11,7 +11,6 @@ import ticketService from '../services/ticketService';
 import userService from '../services/userService';
 import { hasActiveFilters, toTicketListParams } from '../utils/ticketFilters';
 import { useDebouncedValue } from '../utils/useDebouncedValue';
-import './TicketsPage.css';
 
 function TicketsPage() {
   const navigate = useNavigate();
@@ -87,7 +86,7 @@ function TicketsPage() {
   const renderListContent = () => {
     if (error) {
       return (
-        <div className="tickets-page__state">
+        <div className="page-state page-state--wide">
           <ErrorMessage title="Unable to load tickets" message={error} />
           <Button variant="secondary" onClick={() => loadTickets(queryFilters)}>
             Try again
@@ -100,6 +99,7 @@ function TicketsPage() {
       if (hasActiveFilters(queryFilters)) {
         return (
           <EmptyState
+            panel
             title="No matching tickets"
             message="No tickets match the current filters. Try adjusting or clearing them."
             action={
@@ -113,6 +113,7 @@ function TicketsPage() {
 
       return (
         <EmptyState
+          panel
           title="No tickets yet"
           message="Create your first support ticket to get started."
           action={
@@ -133,12 +134,12 @@ function TicketsPage() {
         title="Tickets"
         description="Browse, search, and filter support tickets."
         actions={
-          <Link to={ROUTES.CREATE_TICKET} className="btn btn--primary">
+          <Button to={ROUTES.CREATE_TICKET} variant="primary">
             Create Ticket
-          </Link>
+          </Button>
         }
       />
-      <div className="page-container__body tickets-page__body">
+      <div className="page-container__body">
         {usersError && (
           <ErrorMessage title="Filter options limited" message={usersError} />
         )}
@@ -153,8 +154,8 @@ function TicketsPage() {
         />
 
         {isLoading ? (
-          <div className="tickets-page__state">
-            <LoadingSpinner size="lg" label="Loading tickets..." />
+          <div className="page-state">
+            <LoadingSpinner size="lg" label="Loading tickets..." centered />
           </div>
         ) : (
           renderListContent()
