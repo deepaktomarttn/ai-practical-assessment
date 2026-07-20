@@ -30,6 +30,7 @@ export function toTicketListParams(filters) {
 
   const title = filters.title?.trim();
   if (title) {
+    // UI search field maps to API ``title`` (title-only). Use ``q`` for keyword search.
     params.title = title;
   }
 
@@ -42,6 +43,7 @@ export function toTicketListParams(filters) {
   }
 
   if (filters.assignedToId === 'unassigned') {
+    // Sentinel value from TicketFilters dropdown — not a real user ID.
     params.unassigned = true;
   } else if (filters.assignedToId) {
     params.assignedToId = Number(filters.assignedToId);

@@ -48,6 +48,7 @@ class TicketRepository(BaseRepository[Ticket]):
             )
         )
         statement = self._apply_search_criteria(statement, criteria or TicketSearchCriteria())
+        # joinedload on collections can duplicate rows; unique() deduplicates ORM results.
         return list(self._db.scalars(statement).unique().all())
 
     def list_by_created_by(self, created_by_id: int) -> list[Ticket]:
@@ -67,7 +68,11 @@ class TicketRepository(BaseRepository[Ticket]):
         return statement
 
     def touch_updated_at(self, ticket: Ticket, updated_at: datetime | None = None) -> Ticket:
-        """Update the ticket's updated_at timestamp without changing other fields."""
+        """Bump ``updated_at`` without a field update (e.g. after status change).
+
+        Status-only PATCH requests do not trigger SQLAlchemy ``onupdate`` on other
+        columns, so the service calls this explicitly after valid transitions.
+        """
         from datetime import timezone
 
         ticket.updated_at = updated_at or datetime.now(timezone.utc).replace(tzinfo=None)

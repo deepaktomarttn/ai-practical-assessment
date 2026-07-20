@@ -49,6 +49,7 @@ function TicketDetailsPage() {
 
   useEffect(() => {
     if (location.state?.successMessage) {
+      // One-time flash after create/edit redirect — clear so refresh does not repeat it.
       window.history.replaceState({}, document.title);
     }
   }, [location.state]);

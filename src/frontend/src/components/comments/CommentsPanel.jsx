@@ -6,6 +6,10 @@ import CommentForm from './CommentForm';
 import CommentItem from './CommentItem';
 import './CommentsPanel.css';
 
+/**
+ * Comment list + add form. Shows embedded comments from ticket detail initially,
+ * then re-fetches from the API after a new comment is added for authoritative order.
+ */
 function CommentsPanel({ ticketId, initialComments = [], onCommentsUpdated }) {
   const [comments, setComments] = useState(initialComments);
   const [isLoading, setIsLoading] = useState(false);

@@ -65,6 +65,7 @@ class TicketUpdateRequest(CamelModel):
 
     @model_validator(mode="after")
     def require_at_least_one_field(self) -> "TicketUpdateRequest":
+        # model_fields_set (not truthiness) allows assignedToId: null to unassign.
         if not self.model_fields_set:
             raise ValueError("At least one field must be provided")
         return self
@@ -79,7 +80,12 @@ class TicketStatusUpdateRequest(CamelModel):
 
 
 class TicketListQueryParams(CamelModel):
-    """Query parameters for listing and searching tickets."""
+    """Query parameters for listing and searching tickets.
+
+    ``title`` and ``q`` are separate filters: title-only vs keyword (title +
+    description). The UI currently sends ``title``; backend keyword search uses
+    ``q``.
+    """
 
     title: str | None = Field(default=None, min_length=1)
     q: str | None = None

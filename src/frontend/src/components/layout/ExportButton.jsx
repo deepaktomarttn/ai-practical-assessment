@@ -6,6 +6,10 @@ import userService from '../../services/userService';
 import { downloadBlob, getFilenameFromContentDisposition } from '../../utils/downloadFile';
 import './ExportButton.css';
 
+/**
+ * Downloads tickets created by the current user (X-User-Id) as CSV.
+ * Uses responseType blob; errors may arrive as JSON inside a Blob (see apiError.js).
+ */
 function ExportButton() {
   const [isExporting, setIsExporting] = useState(false);
   const [feedback, setFeedback] = useState(null);

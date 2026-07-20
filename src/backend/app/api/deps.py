@@ -28,7 +28,12 @@ def get_user_service(db: Session = Depends(get_db)) -> UserService:
 def get_required_user_id(
     x_user_id: Annotated[int | None, Header(alias="X-User-Id")] = None,
 ) -> int:
-    """Require the X-User-Id header for endpoints that need the current user."""
+    """Require the X-User-Id header for endpoints that need the current user.
+
+    Stub auth for assessment scope — there is no session or JWT. The frontend
+    sets this header via ``userContext.js``. Required for create, comment, and
+    export endpoints that scope data to a user.
+    """
     if x_user_id is None:
         raise AppError("X-User-Id header is required")
     return x_user_id

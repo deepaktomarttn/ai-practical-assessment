@@ -135,6 +135,7 @@ class TicketService:
             self._users.require_user(request.assigned_to_id)
             ticket.assigned_to_id = request.assigned_to_id
         elif "assigned_to_id" in request.model_fields_set:
+            # Explicit null in JSON unassigns; distinguish from "field omitted".
             ticket.assigned_to_id = None
 
         self._tickets.touch_updated_at(ticket)
@@ -155,7 +156,11 @@ class TicketService:
         return self.get_ticket(ticket_id)
 
     def export_csv(self, created_by_id: int) -> str:
-        """Export tickets created by the given user as a CSV string."""
+        """Export tickets created by the given user as a CSV string.
+
+        Scoped to ``created_by_id`` only (business rule FR-9). The caller must
+        pass the same user ID received in the ``X-User-Id`` header.
+        """
         self._users.require_user(created_by_id)
         tickets = self._tickets.list_by_created_by(created_by_id)
 

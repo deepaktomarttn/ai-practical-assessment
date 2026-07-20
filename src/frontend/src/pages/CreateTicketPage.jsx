@@ -11,6 +11,7 @@ import { getCurrentUserId, setCurrentUserId } from '../services/userContext';
 import userService from '../services/userService';
 import { toTicketCreatePayload, validateTicketForm } from '../utils/validateTicketForm';
 
+/** Create flow — sets X-User-Id from first seeded user when none is selected. */
 function CreateTicketPage() {
   const navigate = useNavigate();
   const [values, setValues] = useState(EMPTY_TICKET_FORM);
@@ -30,6 +31,7 @@ function CreateTicketPage() {
       setUsers(data);
 
       if (!getCurrentUserId() && data.length > 0) {
+        // Required for POST /tickets — backend rejects requests without X-User-Id.
         setCurrentUserId(data[0].id);
       }
     } catch (err) {

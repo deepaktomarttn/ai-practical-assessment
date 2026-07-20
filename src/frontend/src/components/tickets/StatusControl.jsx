@@ -6,6 +6,10 @@ import { Button, ErrorMessage, Select } from '../ui';
 import StatusBadge from './StatusBadge';
 import './StatusControl.css';
 
+/**
+ * Status transition UI. Dropdown only shows valid next states (mirrors backend).
+ * Invalid transitions that bypass the UI still return 409 from the API.
+ */
 function StatusControl({ ticketId, status, onStatusChanged }) {
   const transitions = getAvailableTransitions(status);
   const [selectedStatus, setSelectedStatus] = useState('');
@@ -14,6 +18,7 @@ function StatusControl({ ticketId, status, onStatusChanged }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    // Reset form when parent refreshes ticket after a successful transition.
     setSelectedStatus('');
     setFieldError(null);
     setSubmitError(null);

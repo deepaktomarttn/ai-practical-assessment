@@ -19,7 +19,11 @@ engine = create_engine(
 
 @event.listens_for(Engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record) -> None:
-    """Enable foreign key enforcement for SQLite connections."""
+    """Enable foreign key enforcement for SQLite connections.
+
+    SQLite disables FK checks by default; ORM ``ForeignKey`` declarations alone
+    do not enforce ``ondelete`` rules until ``PRAGMA foreign_keys=ON`` runs.
+    """
     if settings.is_sqlite:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")

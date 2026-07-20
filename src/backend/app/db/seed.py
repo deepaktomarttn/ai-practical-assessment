@@ -1,4 +1,8 @@
-"""Reusable database seeding for local development and testing."""
+"""Reusable database seeding for local development and testing.
+
+Idempotent: users match by email, tickets by title + creator email, comments by
+ticket + author + message. Safe to run multiple times via ``database/seeds/seed.py``.
+"""
 
 from __future__ import annotations
 

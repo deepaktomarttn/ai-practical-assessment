@@ -36,7 +36,13 @@ def _format_validation_errors(exc: RequestValidationError) -> list[dict[str, obj
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """Register centralized handlers that return consistent JSON error bodies."""
+    """Register centralized handlers that return consistent JSON error bodies.
+
+    Handler order matters: specific types (NotFoundError, ConflictError) are
+    registered before the generic AppError catch-all. The frontend ``apiClient``
+    expects 422 responses as ``{detail: [{loc, msg, type}]}`` and other errors
+    as ``{detail: "message"}``.
+    """
 
     @app.exception_handler(NotFoundError)
     async def handle_not_found(_request: Request, exc: NotFoundError) -> JSONResponse:

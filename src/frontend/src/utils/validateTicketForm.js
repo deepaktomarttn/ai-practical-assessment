@@ -46,6 +46,7 @@ export function toTicketCreatePayload(values) {
     priority: values.priority,
   };
 
+  // Omit assignee when empty; backend treats missing field as unassigned on create.
   if (values.assignedToId) {
     payload.assignedToId = Number(values.assignedToId);
   }
@@ -79,6 +80,7 @@ export function toTicketUpdatePayload(values) {
     title: values.title.trim(),
     description: values.description.trim(),
     priority: values.priority,
+    // Send null (not omit) to clear assignee — backend checks model_fields_set.
     assignedToId: values.assignedToId ? Number(values.assignedToId) : null,
   };
 }

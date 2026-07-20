@@ -1,4 +1,9 @@
-"""Ticket ORM model."""
+"""Ticket ORM model.
+
+FK behaviors: creator is RESTRICT (cannot delete user who created tickets);
+assignee is SET NULL (deleting an assignee unassigns tickets). ``updated_at``
+is also bumped explicitly in the service layer for status-only changes.
+"""
 
 from datetime import datetime
 

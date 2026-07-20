@@ -12,6 +12,11 @@ import userService from '../services/userService';
 import { hasActiveFilters, toTicketListParams } from '../utils/ticketFilters';
 import { useDebouncedValue } from '../utils/useDebouncedValue';
 
+/**
+ * Ticket list with server-side filters. Debounces the title field to limit API
+ * calls while typing. Uses isInitialMount to show a full-page spinner on first
+ * load and a lighter inline refresh indicator on subsequent filter changes.
+ */
 function TicketsPage() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState(EMPTY_TICKET_FILTERS);

@@ -1,4 +1,9 @@
-"""SQLAlchemy column helpers."""
+"""SQLAlchemy column helpers.
+
+SQLite has no native ENUM type. Without ``values_callable``, SQLAlchemy stores
+Python enum member *names* (e.g. ``OPEN``) instead of the contract *values*
+(e.g. ``Open``). Always use :func:`enum_column` for persisted enums.
+"""
 
 import enum
 

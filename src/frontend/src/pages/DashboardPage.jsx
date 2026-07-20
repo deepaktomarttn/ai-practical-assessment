@@ -15,6 +15,7 @@ import './DashboardPage.css';
 
 const RECENT_LIMIT = 5;
 
+/** Count tickets per status for the dashboard breakdown panel. */
 function countByStatus(tickets) {
   const counts = Object.fromEntries(TICKET_STATUSES.map((status) => [status, 0]));
   for (const ticket of tickets) {
@@ -47,6 +48,7 @@ function DashboardPage() {
         users.find((user) => String(user.id) === String(userId)) ?? users[0] ?? null;
 
       if (activeUser && userId == null) {
+        // Bootstrap X-User-Id for export/create flows when no user is selected yet.
         setCurrentUserId(activeUser.id);
       }
 
@@ -82,6 +84,7 @@ function DashboardPage() {
 
   const openCount = statusCounts.Open ?? 0;
   const inProgressCount = statusCounts['In Progress'] ?? 0;
+  // Summary card groups Resolved + Closed as "completed" work.
   const closedCount = (statusCounts.Resolved ?? 0) + (statusCounts.Closed ?? 0);
 
   const description = currentUser

@@ -1,6 +1,9 @@
 /**
- * Lightweight store for the active user ID used in the X-User-Id header.
- * A React provider can update this when user selection is implemented.
+ * Lightweight store for the active user ID sent as the X-User-Id header.
+ *
+ * Assessment scope has no real auth — several pages bootstrap this from the
+ * first seeded user (CreateTicket, ExportButton, CommentForm, Dashboard).
+ * Replace with a UserProvider / selector when multi-user UI is implemented.
  */
 
 let currentUserId = null;

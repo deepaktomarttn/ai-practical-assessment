@@ -1,3 +1,8 @@
+/**
+ * Frontend mirror of backend status_machine.py.
+ * Keep STATUS_TRANSITIONS in sync when adding or removing allowed transitions.
+ */
+
 /** @typedef {{ target: string, label: string }} StatusTransition */
 
 /** @type {Record<string, StatusTransition[]>} */

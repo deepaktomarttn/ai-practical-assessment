@@ -46,6 +46,7 @@ def list_tickets(
     return service.search_tickets(params)
 
 
+# Static paths must be registered before /{ticket_id} or FastAPI treats "export" as an ID.
 @router.get("/export")
 def export_tickets(
     created_by_id: int = Depends(get_required_user_id),

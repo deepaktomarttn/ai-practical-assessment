@@ -1,4 +1,12 @@
-"""Ticket status transition rules."""
+"""Ticket status transition rules.
+
+Allowed paths:
+  Open → In Progress → Resolved → Closed
+  Open / In Progress → Cancelled
+
+Closed and Cancelled are terminal — no further transitions are permitted.
+Keep in sync with ``src/frontend/src/utils/statusTransitions.js``.
+"""
 
 from app.exceptions import ConflictError
 from app.models.enums import TicketStatus

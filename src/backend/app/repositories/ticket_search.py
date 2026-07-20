@@ -1,4 +1,14 @@
-"""Composable ticket search filters for repository queries."""
+"""Composable ticket search filters for repository queries.
+
+Filter semantics:
+- ``title`` — case-insensitive match on title only.
+- ``q`` — keyword search across title AND description.
+- ``unassigned`` and ``assigned_to_id`` are mutually exclusive (validated in
+  :class:`app.schemas.ticket.TicketListQueryParams`).
+
+All active filters combine with AND logic. Register new filters in
+``TICKET_SEARCH_FILTERS`` to extend search without touching the repository.
+"""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -30,12 +40,14 @@ def _ilike_pattern(value: str) -> str:
 
 
 def _filter_title(statement: Select, criteria: TicketSearchCriteria) -> Select:
+    """Match title only (used by the current UI search field)."""
     if criteria.title:
         return statement.where(Ticket.title.ilike(_ilike_pattern(criteria.title)))
     return statement
 
 
 def _filter_keyword(statement: Select, criteria: TicketSearchCriteria) -> Select:
+    """Match keyword across title and description (API ``q`` param)."""
     if criteria.q:
         pattern = _ilike_pattern(criteria.q)
         return statement.where(

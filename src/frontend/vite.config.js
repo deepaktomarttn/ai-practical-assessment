@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // Proxy API calls to FastAPI during development (see VITE_API_BASE_URL=/api/v1).
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8000',
