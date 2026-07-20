@@ -107,6 +107,18 @@ const ticketService = {
     const response = await apiClient.patch(`/tickets/${ticketId}`, payload);
     return response.data;
   },
+
+  /**
+   * Change ticket status via the state machine.
+   *
+   * @param {number|string} ticketId
+   * @param {string} status
+   * @returns {Promise<TicketDetail>}
+   */
+  async changeTicketStatus(ticketId, status) {
+    const response = await apiClient.patch(`/tickets/${ticketId}/status`, { status });
+    return response.data;
+  },
 };
 
 export default ticketService;

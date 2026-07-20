@@ -4,6 +4,7 @@ import CommentList from '../components/comments/CommentList';
 import PageContainer from '../components/layout/PageContainer';
 import PageHeader from '../components/layout/PageHeader';
 import TicketDetailPanel from '../components/tickets/TicketDetailPanel';
+import StatusControl from '../components/tickets/StatusControl';
 import { Button, EmptyState, ErrorMessage, LoadingSpinner, SuccessMessage } from '../components/ui';
 import { ROUTES, ticketEditPath } from '../routes/routes';
 import ticketService from '../services/ticketService';
@@ -90,6 +91,15 @@ function TicketDetailsPage() {
     return (
       <>
         <TicketDetailPanel ticket={ticket} />
+        <StatusControl
+          ticketId={ticket.id}
+          status={ticket.status}
+          onStatusChanged={(updatedTicket) => {
+            setTicket(updatedTicket);
+            setSuccessTitle('Status updated');
+            setSuccessMessage(`Ticket status changed to "${updatedTicket.status}".`);
+          }}
+        />
         <CommentList comments={ticket.comments ?? []} />
       </>
     );

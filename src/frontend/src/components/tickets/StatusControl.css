@@ -1,0 +1,34 @@
+.status-control__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.status-control__current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.status-control__current-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.status-control__terminal-message {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+}
+
+.status-control__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.status-control__actions {
+  display: flex;
+  justify-content: flex-start;
+}
