@@ -4,6 +4,7 @@ from app.schemas.comment import CommentCreateRequest, CommentResponse
 from app.schemas.ticket import (
     TicketCreateRequest,
     TicketDetailResponse,
+    TicketListQueryParams,
     TicketStatusUpdateRequest,
     TicketSummaryResponse,
     TicketUpdateRequest,
@@ -15,6 +16,7 @@ __all__ = [
     "CommentResponse",
     "TicketCreateRequest",
     "TicketDetailResponse",
+    "TicketListQueryParams",
     "TicketStatusUpdateRequest",
     "TicketSummaryResponse",
     "TicketUpdateRequest",

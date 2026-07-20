@@ -1,13 +1,22 @@
 """Pydantic schemas for ticket data."""
 
 from datetime import datetime
+from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
+from pydantic.alias_generators import to_camel
 
 from app.models.enums import TicketPriority, TicketStatus
 from app.schemas.base import CamelModel
 from app.schemas.comment import CommentResponse
 from app.schemas.user import UserSummary
+
+_FORBID_EXTRA_FIELDS = ConfigDict(
+    populate_by_name=True,
+    alias_generator=to_camel,
+    from_attributes=True,
+    extra="forbid",
+)
 
 
 def _strip_non_empty(value: str, field_name: str) -> str:
@@ -19,6 +28,8 @@ def _strip_non_empty(value: str, field_name: str) -> str:
 
 class TicketCreateRequest(CamelModel):
     """Request body for creating a new ticket."""
+
+    model_config = _FORBID_EXTRA_FIELDS
 
     title: str = Field(min_length=1, max_length=255)
     description: str = Field(min_length=1)
@@ -35,6 +46,8 @@ class TicketCreateRequest(CamelModel):
 
 class TicketUpdateRequest(CamelModel):
     """Request body for updating ticket fields (not status)."""
+
+    model_config = _FORBID_EXTRA_FIELDS
 
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = Field(default=None, min_length=1)
@@ -61,6 +74,25 @@ class TicketStatusUpdateRequest(CamelModel):
     """Request body for changing ticket status via the state machine."""
 
     status: TicketStatus
+
+
+class TicketListQueryParams(CamelModel):
+    """Query parameters for listing and searching tickets."""
+
+    q: str | None = None
+    status: TicketStatus | None = None
+    priority: TicketPriority | None = None
+    assigned_to_id: int | None = Field(default=None, alias="assignedToId", ge=1)
+    unassigned: bool = False
+    created_by_id: int | None = Field(default=None, alias="createdById", ge=1)
+    sort: Literal["createdAt", "updatedAt", "priority", "status"] = "createdAt"
+    order: Literal["asc", "desc"] = "desc"
+
+    @model_validator(mode="after")
+    def validate_filter_combination(self) -> "TicketListQueryParams":
+        if self.unassigned and self.assigned_to_id is not None:
+            raise ValueError("unassigned and assignedToId cannot be used together")
+        return self
 
 
 class TicketSummaryResponse(CamelModel):
