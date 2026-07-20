@@ -1,0 +1,18 @@
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding-top: var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+.comment-form__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.comment-form__actions {
+  display: flex;
+  justify-content: flex-end;
+}

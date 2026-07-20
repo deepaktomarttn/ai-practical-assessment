@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import CommentList from '../components/comments/CommentList';
+import CommentsPanel from '../components/comments/CommentsPanel';
 import PageContainer from '../components/layout/PageContainer';
 import PageHeader from '../components/layout/PageHeader';
 import TicketDetailPanel from '../components/tickets/TicketDetailPanel';
@@ -100,7 +100,13 @@ function TicketDetailsPage() {
             setSuccessMessage(`Ticket status changed to "${updatedTicket.status}".`);
           }}
         />
-        <CommentList comments={ticket.comments ?? []} />
+        <CommentsPanel
+          ticketId={ticket.id}
+          initialComments={ticket.comments ?? []}
+          onCommentsUpdated={(comments) => {
+            setTicket((current) => (current ? { ...current, comments } : current));
+          }}
+        />
       </>
     );
   };
