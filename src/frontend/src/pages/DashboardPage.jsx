@@ -85,7 +85,7 @@ function DashboardPage() {
   const closedCount = (statusCounts.Resolved ?? 0) + (statusCounts.Closed ?? 0);
 
   const description = currentUser
-    ? `Overview for ${currentUser.name} — ${tickets.length} total ticket${tickets.length === 1 ? '' : 's'} in the system.`
+    ? `Overview: ${tickets.length} total ticket${tickets.length === 1 ? '' : 's'} in the system.`
     : 'Overview of support ticket activity.';
 
   const renderTicketItems = (items, emptyMessage) => {
