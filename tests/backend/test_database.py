@@ -62,18 +62,21 @@ def test_get_db_dependency_yields_session(memory_engine, monkeypatch):
         next(generator)
 
 
-def test_base_metadata_empty_without_entity_models():
-    assert list(Base.metadata.tables.keys()) == []
+def test_models_register_all_tables():
+    import app.models  # noqa: F401
+
+    assert set(Base.metadata.tables.keys()) == {"users", "tickets", "comments"}
 
 
-def test_init_db_runs_without_registered_models(tmp_path, monkeypatch):
+def test_init_db_creates_entity_tables(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, inspect
+
     from app.core.config import Settings, get_settings
+    from app.db.init import init_db
 
     db_file = tmp_path / "init_test.db"
     get_settings.cache_clear()
     test_settings = Settings(_env_file=None, database_url=f"sqlite:///{db_file}")
-
-    from sqlalchemy import create_engine, inspect
 
     test_engine = create_engine(
         test_settings.resolved_database_url,
@@ -85,6 +88,6 @@ def test_init_db_runs_without_registered_models(tmp_path, monkeypatch):
     init_db()
 
     inspector = inspect(test_engine)
-    assert inspector.get_table_names() == []
+    assert set(inspector.get_table_names()) == {"comments", "tickets", "users"}
 
     get_settings.cache_clear()
