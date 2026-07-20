@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.deps import get_required_user_id, get_ticket_service
 from app.schemas import (
@@ -44,6 +44,20 @@ def list_tickets(
 ) -> list[TicketSummaryResponse]:
     """List and search tickets with optional filters."""
     return service.search_tickets(params)
+
+
+@router.get("/export")
+def export_tickets(
+    created_by_id: int = Depends(get_required_user_id),
+    service: TicketService = Depends(get_ticket_service),
+) -> Response:
+    """Export all tickets created by the specified user as a CSV file."""
+    csv_content = service.export_csv(created_by_id)
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="tickets-export.csv"'},
+    )
 
 
 @router.get(

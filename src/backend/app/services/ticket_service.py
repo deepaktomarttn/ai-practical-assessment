@@ -31,15 +31,13 @@ SORT_FIELD_MAP = {
 }
 
 CSV_FIELDNAMES = [
-    "id",
-    "title",
-    "description",
-    "priority",
-    "status",
-    "assigneeName",
-    "assigneeEmail",
-    "createdAt",
-    "updatedAt",
+    "Ticket ID",
+    "Title",
+    "Priority",
+    "Status",
+    "Assigned User",
+    "Created Date",
+    "Updated Date",
 ]
 
 
@@ -167,15 +165,13 @@ class TicketService:
         for ticket in tickets:
             writer.writerow(
                 {
-                    "id": ticket.id,
-                    "title": ticket.title,
-                    "description": ticket.description,
-                    "priority": ticket.priority.value,
-                    "status": ticket.status.value,
-                    "assigneeName": ticket.assignee.name if ticket.assignee else "",
-                    "assigneeEmail": ticket.assignee.email if ticket.assignee else "",
-                    "createdAt": _format_datetime_utc(ticket.created_at),
-                    "updatedAt": _format_datetime_utc(ticket.updated_at),
+                    "Ticket ID": ticket.id,
+                    "Title": ticket.title,
+                    "Priority": ticket.priority.value,
+                    "Status": ticket.status.value,
+                    "Assigned User": ticket.assignee.name if ticket.assignee else "",
+                    "Created Date": _format_datetime_utc(ticket.created_at),
+                    "Updated Date": _format_datetime_utc(ticket.updated_at),
                 }
             )
         return output.getvalue()

@@ -275,9 +275,12 @@ class TestTicketService:
         rows = list(csv.DictReader(io.StringIO(csv_content)))
 
         assert len(rows) == 1
-        assert rows[0]["title"] == "Alice ticket"
-        assert rows[0]["assigneeName"] == "Bob Admin"
-        assert rows[0]["assigneeEmail"] == "bob@example.com"
+        assert rows[0]["Title"] == "Alice ticket"
+        assert rows[0]["Assigned User"] == "Bob Admin"
+        assert rows[0]["Priority"] == "High"
+        assert rows[0]["Status"] == "Open"
+        assert rows[0]["Created Date"].endswith("Z")
+        assert rows[0]["Updated Date"].endswith("Z")
 
 
 class TestCommentService:
