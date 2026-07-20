@@ -1,0 +1,35 @@
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.page-header__back {
+  display: inline-block;
+  margin-bottom: var(--spacing-sm);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.page-header__back:hover {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.page-header__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.page-header__description {
+  margin: var(--spacing-sm) 0 0;
+  color: var(--color-text-muted);
+}
+
+.page-header__actions {
+  flex-shrink: 0;
+}

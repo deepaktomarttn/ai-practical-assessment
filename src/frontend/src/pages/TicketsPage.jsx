@@ -1,8 +1,22 @@
+import { Link } from 'react-router-dom';
+import PageHeader from '../components/layout/PageHeader';
+import { ROUTES } from '../routes/routes';
+
 function TicketsPage() {
   return (
     <section className="page">
-      <h1>Tickets</h1>
-      <p>Ticket list and search will appear here.</p>
+      <PageHeader
+        title="Tickets"
+        description="Browse, search, and filter support tickets."
+        actions={
+          <Link to={ROUTES.CREATE_TICKET} className="btn btn--primary">
+            Create Ticket
+          </Link>
+        }
+      />
+      <div className="placeholder-card">
+        <p>Ticket list and search filters will appear here.</p>
+      </div>
     </section>
   );
 }

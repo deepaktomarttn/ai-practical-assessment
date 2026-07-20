@@ -1,11 +1,17 @@
 import { Link } from 'react-router-dom';
+import PageHeader from '../components/layout/PageHeader';
+import { ROUTES } from '../routes/routes';
 
 function NotFoundPage() {
   return (
     <section className="page">
-      <h1>Page Not Found</h1>
-      <p>The page you are looking for does not exist.</p>
-      <Link to="/dashboard">Back to Dashboard</Link>
+      <PageHeader
+        title="Page Not Found"
+        description="The page you are looking for does not exist."
+      />
+      <Link to={ROUTES.DASHBOARD} className="btn btn--primary">
+        Back to Dashboard
+      </Link>
     </section>
   );
 }
