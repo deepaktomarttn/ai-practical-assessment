@@ -19,6 +19,14 @@ class CommentService:
         self._tickets = TicketRepository(db)
         self._users = UserService(db)
 
+    def list_comments(self, ticket_id: int) -> list[CommentResponse]:
+        """Return all comments for a ticket ordered by creation time."""
+        if not self._tickets.exists(ticket_id):
+            raise NotFoundError(f"Ticket with id {ticket_id} not found")
+
+        comments = self._comments.list_by_ticket_id(ticket_id)
+        return [to_comment_response(comment) for comment in comments]
+
     def add_comment(
         self,
         ticket_id: int,

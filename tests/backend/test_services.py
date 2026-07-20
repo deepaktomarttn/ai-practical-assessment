@@ -338,3 +338,37 @@ class TestCommentService:
                 999,
                 CommentCreateRequest(message="Unknown author"),
             )
+
+    def test_list_comments_returns_ordered_comments(self, db_session, users):
+        alice, bob = users
+        ticket_service = TicketService(db_session)
+        ticket = ticket_service.create_ticket(
+            alice.id,
+            TicketCreateRequest(
+                title="Ticket",
+                description="For list test",
+                priority=TicketPriority.MEDIUM,
+            ),
+        )
+
+        comment_service = CommentService(db_session)
+        comment_service.add_comment(
+            ticket.id,
+            bob.id,
+            CommentCreateRequest(message="First"),
+        )
+        comment_service.add_comment(
+            ticket.id,
+            alice.id,
+            CommentCreateRequest(message="Second"),
+        )
+
+        comments = comment_service.list_comments(ticket.id)
+        assert len(comments) == 2
+        assert comments[0].message == "First"
+        assert comments[1].message == "Second"
+
+    def test_list_comments_ticket_not_found(self, db_session):
+        service = CommentService(db_session)
+        with pytest.raises(NotFoundError, match="Ticket with id 999 not found"):
+            service.list_comments(999)

@@ -1,7 +1,8 @@
 from fastapi import APIRouter
 
-from app.api.routes import health, tickets
+from app.api.routes import comments, health, tickets
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
 api_router.include_router(tickets.router, prefix="/tickets", tags=["tickets"])
+api_router.include_router(comments.router, prefix="/tickets", tags=["comments"])

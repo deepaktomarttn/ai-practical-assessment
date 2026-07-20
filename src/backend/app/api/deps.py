@@ -6,12 +6,17 @@ from fastapi import Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.services import TicketService
+from app.services import CommentService, TicketService
 
 
 def get_ticket_service(db: Session = Depends(get_db)) -> TicketService:
     """Provide a TicketService bound to the current database session."""
     return TicketService(db)
+
+
+def get_comment_service(db: Session = Depends(get_db)) -> CommentService:
+    """Provide a CommentService bound to the current database session."""
+    return CommentService(db)
 
 
 def get_required_user_id(
