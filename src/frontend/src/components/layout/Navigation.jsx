@@ -8,6 +8,10 @@ const NAV_ITEMS = [
   { to: ROUTES.CREATE_TICKET, label: 'Create Ticket', end: false },
 ];
 
+/**
+ * Top navigation bar with brand, primary links, and reserved action slots.
+ * Highlights the active route and collapses gracefully on smaller screens.
+ */
 function Navigation() {
   return (
     <header className="app-header">

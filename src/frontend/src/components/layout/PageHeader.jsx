@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom';
 import './PageHeader.css';
 
+/**
+ * Reusable page title block with optional back link, description, and action slot.
+ * Keeps heading hierarchy and spacing consistent across all pages.
+ */
 function PageHeader({ title, description, backTo, backLabel = 'Back', actions }) {
   return (
     <header className="page-header">

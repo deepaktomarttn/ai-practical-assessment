@@ -26,15 +26,29 @@
 @media (max-width: 768px) {
   .app-header {
     flex-wrap: wrap;
+    padding: var(--spacing-sm) var(--spacing-md);
   }
 
   .app-header__nav {
     order: 3;
     width: 100%;
     flex-wrap: wrap;
+    gap: var(--spacing-xs);
   }
 
   .app-header__actions {
     margin-left: auto;
+  }
+
+  .nav-link {
+    flex: 1 1 auto;
+    text-align: center;
+    min-width: fit-content;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-header__actions {
+    display: none;
   }
 }

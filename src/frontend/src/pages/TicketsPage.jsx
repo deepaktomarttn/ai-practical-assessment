@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
+import PageContainer from '../components/layout/PageContainer';
 import PageHeader from '../components/layout/PageHeader';
 import { ROUTES } from '../routes/routes';
 
 function TicketsPage() {
   return (
-    <section className="page">
+    <PageContainer>
       <PageHeader
         title="Tickets"
         description="Browse, search, and filter support tickets."
@@ -14,10 +15,12 @@ function TicketsPage() {
           </Link>
         }
       />
-      <div className="placeholder-card">
-        <p>Ticket list and search filters will appear here.</p>
+      <div className="page-container__body">
+        <div className="placeholder-card">
+          <p>Ticket list and search filters will appear here.</p>
+        </div>
       </div>
-    </section>
+    </PageContainer>
   );
 }
 
