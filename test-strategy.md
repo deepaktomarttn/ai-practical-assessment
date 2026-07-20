@@ -164,15 +164,13 @@ Route-level tests assert missing `X-User-Id` on protected endpoints returns **40
 
 ## Frontend Testing
 
-The React app (`src/frontend/`) currently has **no automated test runner** configured (`package.json` has `dev`, `build`, `preview` only). Validation relies on manual checks against `acceptance-criteria.md` and `ui-flow.md`.
-
-### Planned tooling
-
-Add **Vitest** + **React Testing Library** + **@testing-library/user-event** (no new E2E framework). Mock HTTP with `axios` module mocks or **MSW** so components never hit a live backend during unit tests.
+The React app (`src/frontend/`) uses **Vitest** + **React Testing Library**. Run tests with:
 
 ```bash
-cd src/frontend && npm run test   # after Vitest is configured
+cd src/frontend && npm run test
 ```
+
+Manual verification steps and coverage gaps are documented in `frontend-verification.md`.
 
 ### Components
 
