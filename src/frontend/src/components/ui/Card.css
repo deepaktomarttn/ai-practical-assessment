@@ -1,0 +1,41 @@
+.ui-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.ui-card--padding-sm {
+  padding: var(--spacing-md);
+}
+
+.ui-card--padding-md {
+  padding: var(--spacing-lg);
+}
+
+.ui-card--padding-lg {
+  padding: var(--spacing-xl);
+}
+
+.ui-card__header {
+  margin-bottom: var(--spacing-md);
+}
+
+.ui-card__header h2,
+.ui-card__header h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.ui-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.ui-card__footer {
+  margin-top: var(--spacing-md);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}

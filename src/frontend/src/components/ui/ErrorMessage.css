@@ -1,0 +1,43 @@
+.ui-error-message {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid #fecaca;
+  border-radius: var(--radius);
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+.ui-error-message__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.ui-error-message__title {
+  font-size: 0.875rem;
+}
+
+.ui-error-message__text {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.ui-error-message__dismiss {
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ui-error-message__dismiss:hover {
+  background-color: rgba(220, 38, 38, 0.1);
+}
