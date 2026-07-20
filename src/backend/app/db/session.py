@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from pathlib import Path
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
@@ -34,6 +35,21 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def _ensure_sqlite_directory() -> None:
+    url = settings.resolve_database_url()
+    if not url.startswith("sqlite:///"):
+        return
+
+    db_path = url.replace("sqlite:///", "", 1)
+    if db_path == ":memory:":
+        return
+
+    Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+
+
 def init_db() -> None:
-    """Create database tables. Call after models are defined."""
+    """Create database tables. Imports models so metadata is registered."""
+    import app.models  # noqa: F401
+
+    _ensure_sqlite_directory()
     Base.metadata.create_all(bind=engine)
