@@ -5,18 +5,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import settings
-from app.db.seed import seed_users
-from app.db.session import SessionLocal, init_db
+from app.db.database import check_database_connection
+from app.db.init import init_db
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    db = SessionLocal()
-    try:
-        seed_users(db)
-    finally:
-        db.close()
+    check_database_connection()
     yield
 
 

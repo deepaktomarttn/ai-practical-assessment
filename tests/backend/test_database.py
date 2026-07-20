@@ -1,42 +1,90 @@
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
-from app.db.seed import seed_users
-from app.models import User
+from app.db.database import check_database_connection, engine
+from app.db.init import init_db
+from app.db.session import SessionLocal, get_db
 
 
 @pytest.fixture
-def db_session():
-    engine = create_engine(
+def memory_engine():
+    from sqlalchemy import create_engine, event
+    from sqlalchemy.engine import Engine
+
+    test_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    Base.metadata.create_all(bind=engine)
-    session_factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    @event.listens_for(Engine, "connect")
+    def enable_foreign_keys(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+    Base.metadata.create_all(bind=test_engine)
+    yield test_engine
+    Base.metadata.drop_all(bind=test_engine)
+
+
+def test_engine_connects():
+    with engine.connect() as connection:
+        result = connection.execute(text("SELECT 1")).scalar_one()
+        assert result == 1
+
+
+def test_check_database_connection():
+    assert check_database_connection() is True
+
+
+def test_session_local_opens_and_closes(memory_engine):
+    session_factory = sessionmaker(autocommit=False, autoflush=False, bind=memory_engine)
     session = session_factory()
-    seed_users(session)
     try:
-        yield session
+        assert session.execute(text("SELECT 1")).scalar_one() == 1
     finally:
         session.close()
-        Base.metadata.drop_all(bind=engine)
 
 
-def test_tables_created_and_users_seeded(db_session):
-    users = db_session.scalars(select(User).order_by(User.id)).all()
+def test_get_db_dependency_yields_session(memory_engine, monkeypatch):
+    session_factory = sessionmaker(autocommit=False, autoflush=False, bind=memory_engine)
+    monkeypatch.setattr("app.db.session.SessionLocal", session_factory)
 
-    assert len(users) == 3
-    assert users[0].name == "Alice Agent"
-    assert users[0].email == "alice@example.com"
-    assert users[1].role.value == "admin"
-    assert users[2].email == "carol@example.com"
+    generator = get_db()
+    session = next(generator)
+    assert session.execute(text("SELECT 1")).scalar_one() == 1
+
+    with pytest.raises(StopIteration):
+        next(generator)
 
 
-def test_seed_users_is_idempotent(db_session):
-    seed_users(db_session)
+def test_base_metadata_empty_without_entity_models():
+    assert list(Base.metadata.tables.keys()) == []
 
-    assert len(db_session.scalars(select(User)).all()) == 3
+
+def test_init_db_runs_without_registered_models(tmp_path, monkeypatch):
+    from app.core.config import Settings, get_settings
+
+    db_file = tmp_path / "init_test.db"
+    get_settings.cache_clear()
+    test_settings = Settings(_env_file=None, database_url=f"sqlite:///{db_file}")
+
+    from sqlalchemy import create_engine, inspect
+
+    test_engine = create_engine(
+        test_settings.resolved_database_url,
+        connect_args=test_settings.sqlite_connect_args,
+    )
+    monkeypatch.setattr("app.db.init.engine", test_engine)
+    monkeypatch.setattr("app.db.init.settings", test_settings)
+
+    init_db()
+
+    inspector = inspect(test_engine)
+    assert inspector.get_table_names() == []
+
+    get_settings.cache_clear()

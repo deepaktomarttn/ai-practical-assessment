@@ -1,4 +1,4 @@
-"""Run database seed from the project root.
+"""Initialize the database from the project root.
 
 Usage:
     python database/seeds/seed.py
@@ -10,8 +10,8 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parents[2] / "src" / "backend"
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.db.seed import run_seed
+from app.db.init import init_db
 
 if __name__ == "__main__":
-    run_seed()
-    print("Database seeded successfully.")
+    init_db()
+    print("Database initialized successfully.")
