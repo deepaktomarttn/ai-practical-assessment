@@ -12,9 +12,23 @@ _ALLOWED_TRANSITIONS: set[tuple[TicketStatus, TicketStatus]] = {
 }
 
 
+def is_valid_transition(current: TicketStatus, target: TicketStatus) -> bool:
+    """Return True when transitioning from current to target is allowed."""
+    return not current.is_terminal and (current, target) in _ALLOWED_TRANSITIONS
+
+
+def get_allowed_target_statuses(current: TicketStatus) -> frozenset[TicketStatus]:
+    """Return the set of statuses reachable from the current status."""
+    if current.is_terminal:
+        return frozenset()
+    return frozenset(
+        target for source, target in _ALLOWED_TRANSITIONS if source == current
+    )
+
+
 def assert_valid_status_transition(current: TicketStatus, target: TicketStatus) -> None:
     """Raise ConflictError when the requested status transition is not allowed."""
-    if current.is_terminal or (current, target) not in _ALLOWED_TRANSITIONS:
+    if not is_valid_transition(current, target):
         raise ConflictError(
             f"Invalid status transition from '{current.value}' to '{target.value}'."
         )

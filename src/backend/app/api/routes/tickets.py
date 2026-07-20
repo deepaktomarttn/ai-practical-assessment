@@ -9,6 +9,7 @@ from app.schemas import (
     TicketCreateRequest,
     TicketDetailResponse,
     TicketListQueryParams,
+    TicketStatusUpdateRequest,
     TicketSummaryResponse,
     TicketUpdateRequest,
 )
@@ -79,3 +80,17 @@ def update_ticket(
 ) -> TicketDetailResponse:
     """Update one or more ticket fields (excluding status)."""
     return service.update_ticket(ticket_id, request)
+
+
+@router.patch(
+    "/{ticket_id}/status",
+    response_model=TicketDetailResponse,
+    response_model_by_alias=True,
+)
+def update_ticket_status(
+    ticket_id: int,
+    request: TicketStatusUpdateRequest,
+    service: TicketService = Depends(get_ticket_service),
+) -> TicketDetailResponse:
+    """Transition a ticket to a new status via the enforced state machine."""
+    return service.update_status(ticket_id, request)
