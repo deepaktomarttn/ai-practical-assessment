@@ -1,0 +1,17 @@
+.comment-list__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.comment-list__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment-list .ui-empty-state {
+  padding: var(--spacing-lg) var(--spacing-md);
+}

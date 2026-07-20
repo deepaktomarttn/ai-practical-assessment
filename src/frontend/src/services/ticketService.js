@@ -76,6 +76,17 @@ const ticketService = {
     const response = await apiClient.post('/tickets', payload);
     return response.data;
   },
+
+  /**
+   * Fetch a single ticket with comments.
+   *
+   * @param {number|string} ticketId
+   * @returns {Promise<TicketDetail>}
+   */
+  async getTicket(ticketId) {
+    const response = await apiClient.get(`/tickets/${ticketId}`);
+    return response.data;
+  },
 };
 
 export default ticketService;

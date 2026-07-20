@@ -1,0 +1,4 @@
+.assignee-display--unassigned {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
