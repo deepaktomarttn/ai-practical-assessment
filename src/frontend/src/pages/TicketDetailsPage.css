@@ -1,0 +1,5 @@
+.ticket-details-page__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}

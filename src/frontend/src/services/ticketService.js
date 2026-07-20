@@ -32,6 +32,28 @@ import apiClient from './apiClient';
  * @property {string} [order]
  */
 
+/**
+ * @typedef {Object} TicketDetail
+ * @property {number} id
+ * @property {string} title
+ * @property {string} description
+ * @property {string} priority
+ * @property {string} status
+ * @property {UserSummary|null} assignee
+ * @property {UserSummary} createdBy
+ * @property {string} createdAt
+ * @property {string} updatedAt
+ * @property {Array} comments
+ */
+
+/**
+ * @typedef {Object} TicketCreatePayload
+ * @property {string} title
+ * @property {string} description
+ * @property {string} priority
+ * @property {number|null} [assignedToId]
+ */
+
 const ticketService = {
   /**
    * Fetch tickets matching optional search and filter criteria.
@@ -41,6 +63,17 @@ const ticketService = {
    */
   async listTickets(params = {}) {
     const response = await apiClient.get('/tickets', { params });
+    return response.data;
+  },
+
+  /**
+   * Create a new support ticket.
+   *
+   * @param {TicketCreatePayload} payload
+   * @returns {Promise<TicketDetail>}
+   */
+  async createTicket(payload) {
+    const response = await apiClient.post('/tickets', payload);
     return response.data;
   },
 };

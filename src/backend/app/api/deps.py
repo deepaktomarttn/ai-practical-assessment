@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.exceptions import AppError
-from app.services import CommentService, TicketService
+from app.services import CommentService, TicketService, UserService
 
 
 def get_ticket_service(db: Session = Depends(get_db)) -> TicketService:
@@ -18,6 +18,11 @@ def get_ticket_service(db: Session = Depends(get_db)) -> TicketService:
 def get_comment_service(db: Session = Depends(get_db)) -> CommentService:
     """Provide a CommentService bound to the current database session."""
     return CommentService(db)
+
+
+def get_user_service(db: Session = Depends(get_db)) -> UserService:
+    """Provide a UserService bound to the current database session."""
+    return UserService(db)
 
 
 def get_required_user_id(

@@ -1,9 +1,139 @@
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PageContainer from '../components/layout/PageContainer';
 import PageHeader from '../components/layout/PageHeader';
-import { ROUTES } from '../routes/routes';
+import TicketForm from '../components/tickets/TicketForm';
+import { ErrorMessage, LoadingSpinner } from '../components/ui';
+import { EMPTY_TICKET_FORM } from '../constants/ticket';
+import { ROUTES, ticketDetailsPath } from '../routes/routes';
+import ticketService from '../services/ticketService';
+import { getCurrentUserId, setCurrentUserId } from '../services/userContext';
+import userService from '../services/userService';
+import { toTicketCreatePayload, validateTicketForm } from '../utils/validateTicketForm';
+import './CreateTicketPage.css';
 
 function CreateTicketPage() {
+  const navigate = useNavigate();
+  const [values, setValues] = useState(EMPTY_TICKET_FORM);
+  const [users, setUsers] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [submitError, setSubmitError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const loadUsers = useCallback(async () => {
+    setIsLoadingUsers(true);
+    setLoadError(null);
+
+    try {
+      const data = await userService.listUsers();
+      setUsers(data);
+
+      if (!getCurrentUserId() && data.length > 0) {
+        setCurrentUserId(data[0].id);
+      }
+    } catch (err) {
+      setUsers([]);
+      setLoadError(err.message || 'Failed to load users. Please try again.');
+    } finally {
+      setIsLoadingUsers(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
+
+  const handleChange = (name, value) => {
+    setValues((current) => ({ ...current, [name]: value }));
+
+    if (fieldErrors[name]) {
+      setFieldErrors((current) => {
+        const next = { ...current };
+        delete next[name];
+        return next;
+      });
+    }
+
+    if (submitError) {
+      setSubmitError(null);
+    }
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    const validationErrors = validateTicketForm(values);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      setSubmitError(null);
+      return;
+    }
+
+    if (!getCurrentUserId()) {
+      setSubmitError('A current user is required to create a ticket.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+    setFieldErrors({});
+
+    try {
+      const ticket = await ticketService.createTicket(toTicketCreatePayload(values));
+      navigate(ticketDetailsPath(ticket.id), {
+        replace: true,
+        state: {
+          successMessage: `Ticket "${ticket.title}" was created successfully.`,
+        },
+      });
+    } catch (err) {
+      if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
+        setFieldErrors(err.fieldErrors);
+        setSubmitError(err.message);
+      } else {
+        setSubmitError(err.message || 'Failed to create ticket. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const renderContent = () => {
+    if (isLoadingUsers) {
+      return (
+        <div className="create-ticket-page__state">
+          <LoadingSpinner size="lg" label="Loading form..." />
+        </div>
+      );
+    }
+
+    if (loadError) {
+      return (
+        <div className="create-ticket-page__state">
+          <ErrorMessage title="Unable to load form" message={loadError} />
+          <button type="button" className="btn btn--secondary" onClick={loadUsers}>
+            Try again
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <TicketForm
+        values={values}
+        onChange={handleChange}
+        onSubmit={handleSubmit}
+        users={users}
+        fieldErrors={fieldErrors}
+        submitError={submitError}
+        isSubmitting={isSubmitting}
+        onCancel={() => navigate(ROUTES.TICKETS)}
+      />
+    );
+  };
+
   return (
     <PageContainer>
       <PageHeader
@@ -12,13 +142,8 @@ function CreateTicketPage() {
         backTo={ROUTES.TICKETS}
         backLabel="Back to Tickets"
       />
-      <div className="page-container__body">
-        <div className="placeholder-card">
-          <p>New ticket form will appear here.</p>
-          <Link to={ROUTES.TICKETS} className="btn btn--secondary">
-            Cancel
-          </Link>
-        </div>
+      <div className="page-container__body create-ticket-page__body">
+        {renderContent()}
       </div>
     </PageContainer>
   );
