@@ -52,10 +52,7 @@ class TicketUpdateRequest(CamelModel):
 
     @model_validator(mode="after")
     def require_at_least_one_field(self) -> "TicketUpdateRequest":
-        if not any(
-            value is not None
-            for value in (self.title, self.description, self.priority, self.assigned_to_id)
-        ):
+        if not self.model_fields_set:
             raise ValueError("At least one field must be provided")
         return self
 
