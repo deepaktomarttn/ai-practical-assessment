@@ -2,14 +2,24 @@
 
 from datetime import datetime
 
-from pydantic import Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
+from pydantic.alias_generators import to_camel
 
 from app.schemas.base import CamelModel
 from app.schemas.user import UserSummary
 
+_FORBID_EXTRA_FIELDS = ConfigDict(
+    populate_by_name=True,
+    alias_generator=to_camel,
+    from_attributes=True,
+    extra="forbid",
+)
+
 
 class CommentCreateRequest(CamelModel):
     """Request body for adding a comment to a ticket."""
+
+    model_config = _FORBID_EXTRA_FIELDS
 
     message: str = Field(min_length=1)
 

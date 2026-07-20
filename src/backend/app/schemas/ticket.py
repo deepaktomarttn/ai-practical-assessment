@@ -73,6 +73,8 @@ class TicketUpdateRequest(CamelModel):
 class TicketStatusUpdateRequest(CamelModel):
     """Request body for changing ticket status via the state machine."""
 
+    model_config = _FORBID_EXTRA_FIELDS
+
     status: TicketStatus
 
 
