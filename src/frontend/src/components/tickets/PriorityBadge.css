@@ -1,0 +1,28 @@
+.priority-badge.ui-badge {
+  border: none;
+}
+
+.priority-badge--low {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+.priority-badge--medium {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.priority-badge--high {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.priority-badge--critical {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.priority-badge--default {
+  background-color: var(--color-bg);
+  color: var(--color-text-muted);
+}

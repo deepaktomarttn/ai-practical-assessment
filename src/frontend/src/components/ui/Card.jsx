@@ -1,4 +1,6 @@
-import './Card.css'; children, className = '', padding = 'md', ...props }) {
+import './Card.css';
+
+function Card({ children, className = '', padding = 'md', ...props }) {
   const classes = ['ui-card', `ui-card--padding-${padding}`, className].filter(Boolean).join(' ');
 
   return (

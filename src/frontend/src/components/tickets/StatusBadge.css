@@ -1,0 +1,33 @@
+.status-badge.ui-badge {
+  border: none;
+}
+
+.status-badge--open {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.status-badge--in-progress {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge--resolved {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.status-badge--closed {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+.status-badge--cancelled {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.status-badge--default {
+  background-color: var(--color-bg);
+  color: var(--color-text-muted);
+}
