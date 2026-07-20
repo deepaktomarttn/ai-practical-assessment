@@ -23,6 +23,7 @@ import apiClient from './apiClient';
 /**
  * @typedef {Object} TicketListParams
  * @property {string} [q]
+ * @property {string} [title]
  * @property {string} [status]
  * @property {string} [priority]
  * @property {number} [assignedToId]
