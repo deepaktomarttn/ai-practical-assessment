@@ -36,11 +36,12 @@ export function parseValidationErrors(detail) {
 
 /**
  * Convert an Axios error into a consistent application error object.
+ * Supports JSON error bodies returned with `responseType: 'blob'`.
  *
  * @param {import('axios').AxiosError} error
- * @returns {NormalizedApiError}
+ * @returns {Promise<NormalizedApiError>|NormalizedApiError}
  */
-export function parseApiError(error) {
+export async function parseApiError(error) {
   if (!error.response) {
     return {
       status: 0,
@@ -51,7 +52,17 @@ export function parseApiError(error) {
     };
   }
 
-  const { status, data } = error.response;
+  let { status, data } = error.response;
+
+  if (data instanceof Blob) {
+    try {
+      const text = await data.text();
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
+  }
+
   const detail = data?.detail;
 
   if (status === 422 && Array.isArray(detail)) {

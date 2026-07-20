@@ -120,6 +120,15 @@ const ticketService = {
     const response = await apiClient.patch(`/tickets/${ticketId}/status`, { status });
     return response.data;
   },
+
+  /**
+   * Export tickets created by the current user as a CSV file.
+   *
+   * @returns {Promise<import('axios').AxiosResponse<Blob>>}
+   */
+  async exportTicketsCsv() {
+    return apiClient.get('/tickets/export', { responseType: 'blob' });
+  },
 };
 
 export default ticketService;

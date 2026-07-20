@@ -1,0 +1,16 @@
+.export-button {
+  position: relative;
+}
+
+.export-button__feedback {
+  position: absolute;
+  top: calc(100% + var(--spacing-sm));
+  right: 0;
+  z-index: 20;
+  width: min(20rem, 80vw);
+}
+
+.export-button__feedback .ui-success-message,
+.export-button__feedback .ui-error-message {
+  box-shadow: var(--shadow-sm);
+}

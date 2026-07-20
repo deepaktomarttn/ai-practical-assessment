@@ -30,12 +30,12 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (!axios.isAxiosError(error)) {
       return Promise.reject(error);
     }
 
-    const normalized = parseApiError(error);
+    const normalized = await parseApiError(error);
     return Promise.reject(new ApiError(normalized, error));
   },
 );

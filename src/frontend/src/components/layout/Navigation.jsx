@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { ROUTES } from '../../routes/routes';
+import ExportButton from './ExportButton';
 import './Navigation.css';
 
 const NAV_ITEMS = [
@@ -38,14 +39,7 @@ function Navigation() {
         <span className="app-header__placeholder" title="User context coming soon">
           User
         </span>
-        <button
-          type="button"
-          className="app-header__placeholder-btn"
-          disabled
-          title="Export coming soon"
-        >
-          Export CSV
-        </button>
+        <ExportButton />
       </div>
     </header>
   );
