@@ -21,7 +21,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Support Ticket Management System",
+    title=settings.app_name,
     description="API for managing support tickets",
     version="0.1.0",
     debug=settings.debug,
