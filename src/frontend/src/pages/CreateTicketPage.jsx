@@ -85,6 +85,7 @@ function CreateTicketPage() {
       navigate(ticketDetailsPath(ticket.id), {
         replace: true,
         state: {
+          successTitle: 'Ticket created',
           successMessage: `Ticket "${ticket.title}" was created successfully.`,
         },
       });
@@ -128,6 +129,7 @@ function CreateTicketPage() {
         users={users}
         fieldErrors={fieldErrors}
         submitError={submitError}
+        submitErrorTitle="Unable to create ticket"
         isSubmitting={isSubmitting}
         onCancel={() => navigate(ROUTES.TICKETS)}
       />

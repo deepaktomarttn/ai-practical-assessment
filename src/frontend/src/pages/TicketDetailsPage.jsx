@@ -19,6 +19,9 @@ function TicketDetailsPage() {
   const [successMessage, setSuccessMessage] = useState(
     location.state?.successMessage ?? null,
   );
+  const [successTitle, setSuccessTitle] = useState(
+    location.state?.successTitle ?? 'Success',
+  );
 
   const loadTicket = useCallback(async () => {
     setIsLoading(true);
@@ -110,9 +113,12 @@ function TicketDetailsPage() {
       <div className="page-container__body ticket-details-page__body">
         {successMessage && (
           <SuccessMessage
-            title="Ticket created"
+            title={successTitle}
             message={successMessage}
-            onDismiss={() => setSuccessMessage(null)}
+            onDismiss={() => {
+              setSuccessMessage(null);
+              setSuccessTitle('Success');
+            }}
           />
         )}
         {renderContent()}

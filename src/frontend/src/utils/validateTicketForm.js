@@ -52,3 +52,33 @@ export function toTicketCreatePayload(values) {
 
   return payload;
 }
+
+/**
+ * Map a ticket detail response to form values.
+ *
+ * @param {import('../services/ticketService').TicketDetail} ticket
+ * @returns {{ title: string, description: string, priority: string, assignedToId: string }}
+ */
+export function ticketToFormValues(ticket) {
+  return {
+    title: ticket.title ?? '',
+    description: ticket.description ?? '',
+    priority: ticket.priority ?? '',
+    assignedToId: ticket.assignee?.id ? String(ticket.assignee.id) : '',
+  };
+}
+
+/**
+ * Build the API payload for updating a ticket.
+ *
+ * @param {{ title: string, description: string, priority: string, assignedToId: string }} values
+ * @returns {{ title: string, description: string, priority: string, assignedToId: number|null }}
+ */
+export function toTicketUpdatePayload(values) {
+  return {
+    title: values.title.trim(),
+    description: values.description.trim(),
+    priority: values.priority,
+    assignedToId: values.assignedToId ? Number(values.assignedToId) : null,
+  };
+}

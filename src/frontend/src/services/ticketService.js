@@ -54,6 +54,14 @@ import apiClient from './apiClient';
  * @property {number|null} [assignedToId]
  */
 
+/**
+ * @typedef {Object} TicketUpdatePayload
+ * @property {string} title
+ * @property {string} description
+ * @property {string} priority
+ * @property {number|null} assignedToId
+ */
+
 const ticketService = {
   /**
    * Fetch tickets matching optional search and filter criteria.
@@ -85,6 +93,18 @@ const ticketService = {
    */
   async getTicket(ticketId) {
     const response = await apiClient.get(`/tickets/${ticketId}`);
+    return response.data;
+  },
+
+  /**
+   * Update ticket fields.
+   *
+   * @param {number|string} ticketId
+   * @param {TicketUpdatePayload} payload
+   * @returns {Promise<TicketDetail>}
+   */
+  async updateTicket(ticketId, payload) {
+    const response = await apiClient.patch(`/tickets/${ticketId}`, payload);
     return response.data;
   },
 };

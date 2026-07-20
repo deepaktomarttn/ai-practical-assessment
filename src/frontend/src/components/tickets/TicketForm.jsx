@@ -9,6 +9,7 @@ function TicketForm({
   users,
   fieldErrors = {},
   submitError,
+  submitErrorTitle = 'Unable to save ticket',
   isSubmitting = false,
   submitLabel = 'Create Ticket',
   onCancel,
@@ -21,7 +22,7 @@ function TicketForm({
   return (
     <form className="ticket-form" onSubmit={onSubmit} noValidate>
       {submitError && (
-        <ErrorMessage title="Unable to create ticket" message={submitError} />
+        <ErrorMessage title={submitErrorTitle} message={submitError} />
       )}
 
       <Input
