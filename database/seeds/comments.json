@@ -1,0 +1,32 @@
+[
+  {
+    "ticketSeedKey": "login-page-error",
+    "authorEmail": "bob@example.com",
+    "message": "I can reproduce this in Chrome and Firefox. Checking recent deployment logs now."
+  },
+  {
+    "ticketSeedKey": "login-page-error",
+    "authorEmail": "alice@example.com",
+    "message": "Adding browser console errors from affected users to the ticket description."
+  },
+  {
+    "ticketSeedKey": "email-delivery-delay",
+    "authorEmail": "alice@example.com",
+    "message": "Queued messages are backing up in the notification worker. Investigating retry policy."
+  },
+  {
+    "ticketSeedKey": "sso-integration",
+    "authorEmail": "carol@example.com",
+    "message": "Found a misconfigured callback URL for the admin tenant. Preparing a fix."
+  },
+  {
+    "ticketSeedKey": "sso-integration",
+    "authorEmail": "alice@example.com",
+    "message": "Fix validated in staging. Ready to close after production verification."
+  },
+  {
+    "ticketSeedKey": "dashboard-loading-slow",
+    "authorEmail": "carol@example.com",
+    "message": "Profiling shows the ticket summary query is missing an index on created_at."
+  }
+]

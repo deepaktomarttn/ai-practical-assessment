@@ -1,0 +1,54 @@
+[
+  {
+    "seedKey": "login-page-error",
+    "title": "Login page not loading",
+    "description": "Several agents report a blank page after submitting valid credentials. The issue started after the latest frontend deployment.",
+    "priority": "High",
+    "status": "Open",
+    "createdByEmail": "alice@example.com",
+    "assignedToEmail": "bob@example.com"
+  },
+  {
+    "seedKey": "email-delivery-delay",
+    "title": "Password reset emails delayed",
+    "description": "Users are waiting more than 15 minutes to receive password reset emails. SMTP logs show retries but no hard failures.",
+    "priority": "Medium",
+    "status": "In Progress",
+    "createdByEmail": "carol@example.com",
+    "assignedToEmail": "alice@example.com"
+  },
+  {
+    "seedKey": "printer-offline",
+    "title": "Office printer offline",
+    "description": "The shared printer on the second floor is not responding to ping or print jobs.",
+    "priority": "Low",
+    "status": "Closed",
+    "createdByEmail": "bob@example.com"
+  },
+  {
+    "seedKey": "api-timeout",
+    "title": "Ticket export API timeout",
+    "description": "Exporting large ticket lists intermittently times out after 30 seconds in staging.",
+    "priority": "Critical",
+    "status": "Cancelled",
+    "createdByEmail": "bob@example.com",
+    "assignedToEmail": "alice@example.com"
+  },
+  {
+    "seedKey": "dashboard-loading-slow",
+    "title": "Dashboard loads slowly",
+    "description": "The support dashboard takes 8-10 seconds to render ticket metrics for users with large queues.",
+    "priority": "Medium",
+    "status": "Open",
+    "createdByEmail": "carol@example.com"
+  },
+  {
+    "seedKey": "sso-integration",
+    "title": "SSO login redirect loop",
+    "description": "A subset of admin users are stuck in a redirect loop when signing in through the corporate SSO provider.",
+    "priority": "High",
+    "status": "Resolved",
+    "createdByEmail": "alice@example.com",
+    "assignedToEmail": "carol@example.com"
+  }
+]

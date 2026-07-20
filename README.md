@@ -29,3 +29,13 @@ A full-stack application for managing support tickets.
 ## Documentation
 
 Planning and process documents live at the repository root. See each file for its specific purpose.
+
+## Database seeding
+
+Seed the local SQLite database with sample users, tickets, and comments:
+
+```bash
+python database/seeds/seed.py
+```
+
+See [database/seeds/README.md](database/seeds/README.md) for details. The seed process is idempotent and safe to run multiple times.
