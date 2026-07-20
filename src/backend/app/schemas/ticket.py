@@ -79,6 +79,7 @@ class TicketStatusUpdateRequest(CamelModel):
 class TicketListQueryParams(CamelModel):
     """Query parameters for listing and searching tickets."""
 
+    title: str | None = Field(default=None, min_length=1)
     q: str | None = None
     status: TicketStatus | None = None
     priority: TicketPriority | None = None
@@ -87,6 +88,16 @@ class TicketListQueryParams(CamelModel):
     created_by_id: int | None = Field(default=None, alias="createdById", ge=1)
     sort: Literal["createdAt", "updatedAt", "priority", "status"] = "createdAt"
     order: Literal["asc", "desc"] = "desc"
+
+    @field_validator("title", "q", mode="before")
+    @classmethod
+    def strip_optional_search_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("search text must be a string")
+        stripped = value.strip()
+        return stripped or None
 
     @model_validator(mode="after")
     def validate_filter_combination(self) -> "TicketListQueryParams":

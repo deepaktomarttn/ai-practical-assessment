@@ -2,7 +2,8 @@
 
 from app.repositories.base import BaseRepository
 from app.repositories.comment_repository import CommentRepository
-from app.repositories.ticket_repository import TicketRepository, TicketSearchCriteria
+from app.repositories.ticket_repository import TicketRepository
+from app.repositories.ticket_search import TicketSearchCriteria
 from app.repositories.user_repository import UserRepository
 
 __all__ = [

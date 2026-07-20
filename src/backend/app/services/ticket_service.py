@@ -12,6 +12,7 @@ from app.repositories import TicketRepository, TicketSearchCriteria
 from app.schemas import (
     TicketCreateRequest,
     TicketDetailResponse,
+    TicketListQueryParams,
     TicketStatusUpdateRequest,
     TicketSummaryResponse,
     TicketUpdateRequest,
@@ -73,9 +74,26 @@ class TicketService:
         self._db.commit()
         return self.get_ticket(ticket.id)
 
+    def search_tickets(self, params: TicketListQueryParams) -> list[TicketSummaryResponse]:
+        """Return tickets matching optional search and filter criteria."""
+        criteria = TicketSearchCriteria(
+            title=params.title,
+            q=params.q,
+            status=params.status,
+            priority=params.priority,
+            assigned_to_id=params.assigned_to_id,
+            unassigned=params.unassigned,
+            created_by_id=params.created_by_id,
+            sort_by=SORT_FIELD_MAP.get(params.sort, "created_at"),
+            sort_order=params.order,
+        )
+        tickets = self._tickets.list_with_summary(criteria)
+        return [to_ticket_summary(ticket) for ticket in tickets]
+
     def list_tickets(
         self,
         *,
+        title: str | None = None,
         q: str | None = None,
         status: TicketStatus | None = None,
         priority: TicketPriority | None = None,
@@ -86,18 +104,19 @@ class TicketService:
         order: str = "desc",
     ) -> list[TicketSummaryResponse]:
         """Return tickets matching optional search and filter criteria."""
-        criteria = TicketSearchCriteria(
-            q=q,
-            status=status,
-            priority=priority,
-            assigned_to_id=assigned_to_id,
-            unassigned=unassigned,
-            created_by_id=created_by_id,
-            sort_by=SORT_FIELD_MAP.get(sort, "created_at"),
-            sort_order=order,
+        return self.search_tickets(
+            TicketListQueryParams(
+                title=title,
+                q=q,
+                status=status,
+                priority=priority,
+                assigned_to_id=assigned_to_id,
+                unassigned=unassigned,
+                created_by_id=created_by_id,
+                sort=sort,
+                order=order,
+            )
         )
-        tickets = self._tickets.list_with_summary(criteria)
-        return [to_ticket_summary(ticket) for ticket in tickets]
 
     def get_ticket(self, ticket_id: int) -> TicketDetailResponse:
         """Return full ticket details including comments."""

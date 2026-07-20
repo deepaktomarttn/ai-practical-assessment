@@ -226,6 +226,73 @@ class TestListTickets:
 
         assert response.status_code == 422
 
+    def test_list_tickets_filter_by_title(self, client, db_session, users):
+        alice, _ = users
+        db_session.add_all(
+            [
+                Ticket(
+                    title="Login issue",
+                    description="Cannot sign in",
+                    priority=TicketPriority.HIGH,
+                    status=TicketStatus.OPEN,
+                    created_by_id=alice.id,
+                ),
+                Ticket(
+                    title="Printer offline",
+                    description="Login error on printer UI",
+                    priority=TicketPriority.LOW,
+                    status=TicketStatus.OPEN,
+                    created_by_id=alice.id,
+                ),
+            ]
+        )
+        db_session.commit()
+
+        response = client.get("/api/v1/tickets", params={"title": "login"})
+
+        assert response.status_code == 200
+        assert len(response.json()) == 1
+        assert response.json()[0]["title"] == "Login issue"
+
+    def test_list_tickets_combined_filters(self, client, db_session, users):
+        alice, bob = users
+        db_session.add_all(
+            [
+                Ticket(
+                    title="Login issue",
+                    description="Cannot sign in",
+                    priority=TicketPriority.HIGH,
+                    status=TicketStatus.OPEN,
+                    created_by_id=alice.id,
+                    assigned_to_id=bob.id,
+                ),
+                Ticket(
+                    title="Login timeout",
+                    description="Session expires",
+                    priority=TicketPriority.HIGH,
+                    status=TicketStatus.CLOSED,
+                    created_by_id=alice.id,
+                    assigned_to_id=bob.id,
+                ),
+            ]
+        )
+        db_session.commit()
+
+        response = client.get(
+            "/api/v1/tickets",
+            params={
+                "title": "login",
+                "priority": "High",
+                "status": "Open",
+                "assignedToId": bob.id,
+                "createdById": alice.id,
+            },
+        )
+
+        assert response.status_code == 200
+        assert len(response.json()) == 1
+        assert response.json()[0]["title"] == "Login issue"
+
 
 class TestGetTicket:
     def test_get_ticket_returns_200(self, client, db_session, users):

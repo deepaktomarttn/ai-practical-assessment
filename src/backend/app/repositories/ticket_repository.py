@@ -1,13 +1,13 @@
 """Persistence layer for tickets."""
 
-from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.models import Comment, Ticket, TicketPriority, TicketStatus
+from app.models import Comment, Ticket
 from app.repositories.base import BaseRepository
+from app.repositories.ticket_search import TicketSearchCriteria, apply_ticket_search_filters
 
 SORT_COLUMN_MAP = {
     "created_at": Ticket.created_at,
@@ -15,20 +15,6 @@ SORT_COLUMN_MAP = {
     "priority": Ticket.priority,
     "status": Ticket.status,
 }
-
-
-@dataclass
-class TicketSearchCriteria:
-    """Filter and sort options for ticket list queries."""
-
-    q: str | None = None
-    status: TicketStatus | None = None
-    priority: TicketPriority | None = None
-    assigned_to_id: int | None = None
-    unassigned: bool = False
-    created_by_id: int | None = None
-    sort_by: str = "created_at"
-    sort_order: str = "desc"
 
 
 class TicketRepository(BaseRepository[Ticket]):
@@ -70,28 +56,7 @@ class TicketRepository(BaseRepository[Ticket]):
         return self.list_with_summary(criteria)
 
     def _apply_search_criteria(self, statement: Select, criteria: TicketSearchCriteria) -> Select:
-        if criteria.q:
-            pattern = f"%{criteria.q}%"
-            statement = statement.where(
-                or_(
-                    Ticket.title.ilike(pattern),
-                    Ticket.description.ilike(pattern),
-                )
-            )
-
-        if criteria.status is not None:
-            statement = statement.where(Ticket.status == criteria.status)
-
-        if criteria.priority is not None:
-            statement = statement.where(Ticket.priority == criteria.priority)
-
-        if criteria.unassigned:
-            statement = statement.where(Ticket.assigned_to_id.is_(None))
-        elif criteria.assigned_to_id is not None:
-            statement = statement.where(Ticket.assigned_to_id == criteria.assigned_to_id)
-
-        if criteria.created_by_id is not None:
-            statement = statement.where(Ticket.created_by_id == criteria.created_by_id)
+        statement = apply_ticket_search_filters(statement, criteria)
 
         sort_column = SORT_COLUMN_MAP.get(criteria.sort_by, Ticket.created_at)
         if criteria.sort_order == "asc":

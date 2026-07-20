@@ -43,16 +43,7 @@ def list_tickets(
     service: TicketService = Depends(get_ticket_service),
 ) -> list[TicketSummaryResponse]:
     """List and search tickets with optional filters."""
-    return service.list_tickets(
-        q=params.q,
-        status=params.status,
-        priority=params.priority,
-        assigned_to_id=params.assigned_to_id,
-        unassigned=params.unassigned,
-        created_by_id=params.created_by_id,
-        sort=params.sort,
-        order=params.order,
-    )
+    return service.search_tickets(params)
 
 
 @router.get(

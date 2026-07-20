@@ -1,0 +1,93 @@
+"""Composable ticket search filters for repository queries."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from sqlalchemy import Select, or_
+
+from app.models import Ticket, TicketPriority, TicketStatus
+
+TicketFilter = Callable[[Select, "TicketSearchCriteria"], Select]
+
+
+@dataclass
+class TicketSearchCriteria:
+    """Filter and sort options for ticket list queries."""
+
+    title: str | None = None
+    q: str | None = None
+    status: TicketStatus | None = None
+    priority: TicketPriority | None = None
+    assigned_to_id: int | None = None
+    unassigned: bool = False
+    created_by_id: int | None = None
+    sort_by: str = "created_at"
+    sort_order: str = "desc"
+
+
+def _ilike_pattern(value: str) -> str:
+    return f"%{value}%"
+
+
+def _filter_title(statement: Select, criteria: TicketSearchCriteria) -> Select:
+    if criteria.title:
+        return statement.where(Ticket.title.ilike(_ilike_pattern(criteria.title)))
+    return statement
+
+
+def _filter_keyword(statement: Select, criteria: TicketSearchCriteria) -> Select:
+    if criteria.q:
+        pattern = _ilike_pattern(criteria.q)
+        return statement.where(
+            or_(
+                Ticket.title.ilike(pattern),
+                Ticket.description.ilike(pattern),
+            )
+        )
+    return statement
+
+
+def _filter_status(statement: Select, criteria: TicketSearchCriteria) -> Select:
+    if criteria.status is not None:
+        return statement.where(Ticket.status == criteria.status)
+    return statement
+
+
+def _filter_priority(statement: Select, criteria: TicketSearchCriteria) -> Select:
+    if criteria.priority is not None:
+        return statement.where(Ticket.priority == criteria.priority)
+    return statement
+
+
+def _filter_assignee(statement: Select, criteria: TicketSearchCriteria) -> Select:
+    if criteria.unassigned:
+        return statement.where(Ticket.assigned_to_id.is_(None))
+    if criteria.assigned_to_id is not None:
+        return statement.where(Ticket.assigned_to_id == criteria.assigned_to_id)
+    return statement
+
+
+def _filter_creator(statement: Select, criteria: TicketSearchCriteria) -> Select:
+    if criteria.created_by_id is not None:
+        return statement.where(Ticket.created_by_id == criteria.created_by_id)
+    return statement
+
+
+TICKET_SEARCH_FILTERS: tuple[TicketFilter, ...] = (
+    _filter_title,
+    _filter_keyword,
+    _filter_status,
+    _filter_priority,
+    _filter_assignee,
+    _filter_creator,
+)
+
+
+def apply_ticket_search_filters(
+    statement: Select,
+    criteria: TicketSearchCriteria,
+) -> Select:
+    """Apply all registered search filters using AND logic."""
+    for apply_filter in TICKET_SEARCH_FILTERS:
+        statement = apply_filter(statement, criteria)
+    return statement
