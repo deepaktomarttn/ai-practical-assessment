@@ -29,6 +29,8 @@ import apiClient from './apiClient';
  * @property {number} [assignedToId]
  * @property {boolean} [unassigned]
  * @property {number} [createdById]
+ * @property {string} [createdFrom]
+ * @property {string} [createdTo]
  * @property {string} [sort]
  * @property {string} [order]
  */

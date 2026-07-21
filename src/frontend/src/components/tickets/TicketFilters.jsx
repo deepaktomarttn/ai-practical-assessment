@@ -98,6 +98,24 @@ function TicketFilters({
             </option>
           ))}
         </Select>
+
+        <Input
+          name="createdFrom"
+          type="date"
+          label="Created From"
+          value={filters.createdFrom}
+          onChange={handleChange}
+          disabled={disabled}
+        />
+
+        <Input
+          name="createdTo"
+          type="date"
+          label="Created To"
+          value={filters.createdTo}
+          onChange={handleChange}
+          disabled={disabled}
+        />
       </div>
 
       {hasActiveFilters(filters) && (

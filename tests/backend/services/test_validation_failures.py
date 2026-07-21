@@ -56,6 +56,13 @@ class TestSchemaValidationFailures:
         ):
             TicketListQueryParams(unassigned=True, assignedToId=1)
 
+    def test_search_params_reject_invalid_created_date_range(self):
+        with pytest.raises(
+            ValidationError,
+            match="createdTo must be on or after createdFrom",
+        ):
+            TicketListQueryParams(createdFrom="2026-07-20", createdTo="2026-07-01")
+
     def test_search_params_strip_blank_title_to_none(self):
         params = TicketListQueryParams(title="   ")
         assert params.title is None

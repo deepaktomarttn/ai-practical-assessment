@@ -1,5 +1,7 @@
 """Integration tests for GET /api/v1/tickets search query parameters."""
 
+from datetime import datetime
+
 from fastapi.testclient import TestClient
 
 
@@ -105,5 +107,34 @@ class TestSearchTickets:
 
     def test_search_invalid_sort_returns_422(self, client: TestClient):
         response = client.get("/api/v1/tickets", params={"sort": "invalid"})
+
+        assert response.status_code == 422
+
+    def test_search_by_created_date_range(
+        self,
+        client: TestClient,
+        sample_tickets,
+        db_session,
+    ):
+        sample_tickets[0].created_at = datetime(2026, 1, 15, 10, 0, 0)
+        sample_tickets[1].created_at = datetime(2026, 3, 10, 14, 30, 0)
+        sample_tickets[2].created_at = datetime(2026, 7, 20, 9, 15, 0)
+        db_session.commit()
+
+        response = client.get(
+            "/api/v1/tickets",
+            params={"createdFrom": "2026-03-01", "createdTo": "2026-03-10"},
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert len(body) == 1
+        assert body[0]["title"] == "Printer offline"
+
+    def test_search_rejects_invalid_created_date_range(self, client: TestClient):
+        response = client.get(
+            "/api/v1/tickets",
+            params={"createdFrom": "2026-07-20", "createdTo": "2026-07-01"},
+        )
 
         assert response.status_code == 422

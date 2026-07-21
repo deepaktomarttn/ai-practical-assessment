@@ -3,6 +3,7 @@
 Verifies that query parameters are translated into repository search criteria
 and that ORM rows are mapped to summary responses.
 """
+from datetime import date
 from unittest.mock import MagicMock
 
 import pytest
@@ -67,6 +68,24 @@ class TestTicketSearch:
         assert results[0].title == "Login page error"
         assert results[0].assignee.name == "Bob Admin"
         assert results[1].status == TicketStatus.CLOSED
+
+    def test_search_tickets_maps_created_date_range(
+        self,
+        ticket_service: TicketService,
+        mock_ticket_repo: MagicMock,
+    ):
+        mock_ticket_repo.list_with_summary.return_value = []
+
+        ticket_service.search_tickets(
+            TicketListQueryParams(
+                createdFrom="2026-03-01",
+                createdTo="2026-07-20",
+            )
+        )
+
+        criteria: TicketSearchCriteria = mock_ticket_repo.list_with_summary.call_args.args[0]
+        assert criteria.created_from == date(2026, 3, 1)
+        assert criteria.created_to == date(2026, 7, 20)
 
     def test_list_tickets_delegates_to_search_tickets(
         self,

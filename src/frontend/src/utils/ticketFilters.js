@@ -14,7 +14,9 @@ export function hasActiveFilters(filters) {
     || filters.priority
     || filters.status
     || filters.assignedToId
-    || filters.createdById,
+    || filters.createdById
+    || filters.createdFrom
+    || filters.createdTo,
   );
 }
 
@@ -51,6 +53,14 @@ export function toTicketListParams(filters) {
 
   if (filters.createdById) {
     params.createdById = Number(filters.createdById);
+  }
+
+  if (filters.createdFrom) {
+    params.createdFrom = filters.createdFrom;
+  }
+
+  if (filters.createdTo) {
+    params.createdTo = filters.createdTo;
   }
 
   return params;

@@ -1,5 +1,7 @@
 """Tests for composable ticket search filters."""
 
+from datetime import datetime
+
 import pytest
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.engine import Engine
@@ -66,6 +68,43 @@ def sample_tickets(db_session):
             priority=TicketPriority.MEDIUM,
             status=TicketStatus.IN_PROGRESS,
             created_by_id=alice.id,
+        ),
+    ]
+    session.add_all(tickets)
+    session.commit()
+    return tickets
+
+
+@pytest.fixture
+def dated_tickets(db_session):
+    session, alice, bob = db_session
+    tickets = [
+        Ticket(
+            title="Old ticket",
+            description="Created in January",
+            priority=TicketPriority.LOW,
+            status=TicketStatus.CLOSED,
+            created_by_id=alice.id,
+            created_at=datetime(2026, 1, 15, 10, 0, 0),
+            updated_at=datetime(2026, 1, 15, 10, 0, 0),
+        ),
+        Ticket(
+            title="Mid ticket",
+            description="Created in March",
+            priority=TicketPriority.MEDIUM,
+            status=TicketStatus.OPEN,
+            created_by_id=bob.id,
+            created_at=datetime(2026, 3, 10, 14, 30, 0),
+            updated_at=datetime(2026, 3, 10, 14, 30, 0),
+        ),
+        Ticket(
+            title="Recent ticket",
+            description="Created in July",
+            priority=TicketPriority.HIGH,
+            status=TicketStatus.IN_PROGRESS,
+            created_by_id=alice.id,
+            created_at=datetime(2026, 7, 20, 9, 15, 0),
+            updated_at=datetime(2026, 7, 20, 9, 15, 0),
         ),
     ]
     session.add_all(tickets)
@@ -166,3 +205,41 @@ class TestTicketSearch:
 
         assert len(results) == 1
         assert results[0].title == "Email delivery delay"
+
+    def test_filter_by_created_from(self, db_session, dated_tickets):
+        session, _, _ = db_session
+        repo = TicketRepository(session)
+
+        results = repo.list_with_summary(
+            TicketSearchCriteria(created_from=datetime(2026, 3, 1).date()),
+        )
+
+        assert len(results) == 2
+        titles = {ticket.title for ticket in results}
+        assert titles == {"Mid ticket", "Recent ticket"}
+
+    def test_filter_by_created_to(self, db_session, dated_tickets):
+        session, _, _ = db_session
+        repo = TicketRepository(session)
+
+        results = repo.list_with_summary(
+            TicketSearchCriteria(created_to=datetime(2026, 3, 10).date()),
+        )
+
+        assert len(results) == 2
+        titles = {ticket.title for ticket in results}
+        assert titles == {"Old ticket", "Mid ticket"}
+
+    def test_filter_by_created_date_range(self, db_session, dated_tickets):
+        session, _, _ = db_session
+        repo = TicketRepository(session)
+
+        results = repo.list_with_summary(
+            TicketSearchCriteria(
+                created_from=datetime(2026, 3, 1).date(),
+                created_to=datetime(2026, 3, 10).date(),
+            ),
+        )
+
+        assert len(results) == 1
+        assert results[0].title == "Mid ticket"

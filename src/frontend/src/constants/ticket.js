@@ -15,4 +15,6 @@ export const EMPTY_TICKET_FILTERS = {
   status: '',
   assignedToId: '',
   createdById: '',
+  createdFrom: '',
+  createdTo: '',
 };

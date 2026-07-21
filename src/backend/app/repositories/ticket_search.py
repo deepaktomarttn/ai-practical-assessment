@@ -12,6 +12,7 @@ All active filters combine with AND logic. Register new filters in
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import Select, or_
 
@@ -31,6 +32,8 @@ class TicketSearchCriteria:
     assigned_to_id: int | None = None
     unassigned: bool = False
     created_by_id: int | None = None
+    created_from: date | None = None
+    created_to: date | None = None
     sort_by: str = "created_at"
     sort_order: str = "desc"
 
@@ -85,6 +88,17 @@ def _filter_creator(statement: Select, criteria: TicketSearchCriteria) -> Select
     return statement
 
 
+def _filter_created_date_range(statement: Select, criteria: TicketSearchCriteria) -> Select:
+    """Inclusive created_at range using calendar dates (createdFrom / createdTo)."""
+    if criteria.created_from is not None:
+        start = datetime.combine(criteria.created_from, time.min)
+        statement = statement.where(Ticket.created_at >= start)
+    if criteria.created_to is not None:
+        exclusive_end = datetime.combine(criteria.created_to + timedelta(days=1), time.min)
+        statement = statement.where(Ticket.created_at < exclusive_end)
+    return statement
+
+
 TICKET_SEARCH_FILTERS: tuple[TicketFilter, ...] = (
     _filter_title,
     _filter_keyword,
@@ -92,6 +106,7 @@ TICKET_SEARCH_FILTERS: tuple[TicketFilter, ...] = (
     _filter_priority,
     _filter_assignee,
     _filter_creator,
+    _filter_created_date_range,
 )
 
 

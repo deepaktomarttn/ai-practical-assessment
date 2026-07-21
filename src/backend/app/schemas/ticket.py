@@ -1,6 +1,6 @@
 """Pydantic schemas for ticket data."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
@@ -94,6 +94,8 @@ class TicketListQueryParams(CamelModel):
     assigned_to_id: int | None = Field(default=None, alias="assignedToId", ge=1)
     unassigned: bool = False
     created_by_id: int | None = Field(default=None, alias="createdById", ge=1)
+    created_from: date | None = Field(default=None, alias="createdFrom")
+    created_to: date | None = Field(default=None, alias="createdTo")
     sort: Literal["createdAt", "updatedAt", "priority", "status"] = "createdAt"
     order: Literal["asc", "desc"] = "desc"
 
@@ -111,6 +113,8 @@ class TicketListQueryParams(CamelModel):
     def validate_filter_combination(self) -> "TicketListQueryParams":
         if self.unassigned and self.assigned_to_id is not None:
             raise ValueError("unassigned and assignedToId cannot be used together")
+        if self.created_from and self.created_to and self.created_to < self.created_from:
+            raise ValueError("createdTo must be on or after createdFrom")
         return self
 
 
