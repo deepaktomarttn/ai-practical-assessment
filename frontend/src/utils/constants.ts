@@ -19,7 +19,8 @@ export const SEARCH_DEBOUNCE_MS = 300;
 /** Preset windows for created_at filtering (list + status counts). */
 export type DateRangePreset = "6m" | "1y" | "2y" | "4y" | "all";
 
-export const DEFAULT_DATE_RANGE: DateRangePreset = "6m";
+/** Default to full dataset so ~1000 synthetic seed tickets are visible without changing filters. */
+export const DEFAULT_DATE_RANGE: DateRangePreset = "all";
 
 export const DATE_RANGE_OPTIONS: ReadonlyArray<{
   value: DateRangePreset;

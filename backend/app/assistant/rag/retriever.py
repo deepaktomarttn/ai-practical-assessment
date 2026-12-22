@@ -1,0 +1,116 @@
+"""Lightweight lexical retriever for knowledge-base grounding."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from app.assistant.rag.chunking import KnowledgeChunk, load_knowledge_chunks
+from app.core.paths import RAG_INDEX_DIR, RAG_KNOWLEDGE_BASE_DIR
+
+_TOKEN = re.compile(r"[a-z0-9]+")
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RetrievalResult:
+    chunk: KnowledgeChunk
+    score: float
+
+
+class LexicalKnowledgeRetriever:
+    """Scores chunks by token overlap (offline fallback)."""
+
+    def __init__(self, chunks: list[KnowledgeChunk]) -> None:
+        self._chunks = chunks
+
+    @classmethod
+    def from_knowledge_dir(cls, knowledge_dir: Path | None = None) -> LexicalKnowledgeRetriever:
+        directory = knowledge_dir or RAG_KNOWLEDGE_BASE_DIR
+        return cls(load_knowledge_chunks(directory))
+
+    def retrieve(self, query: str, *, top_k: int = 4) -> list[RetrievalResult]:
+        tokens = _tokenize(query)
+        tokens |= _expand_query_tokens(query)
+        if not tokens or not self._chunks:
+            return []
+
+        scored: list[RetrievalResult] = []
+        for chunk in self._chunks:
+            chunk_tokens = _tokenize(chunk.text)
+            chunk_tokens |= _tokenize(chunk.heading)
+            if chunk.source_file.startswith("02_priority"):
+                chunk_tokens |= {"sla", "policy", "resolution"}
+            if not chunk_tokens:
+                continue
+            overlap = len(tokens & chunk_tokens)
+            density = overlap / max(len(tokens), 1)
+            if overlap == 0:
+                continue
+            scored.append(RetrievalResult(chunk=chunk, score=float(overlap + density)))
+        scored.sort(key=lambda item: item.score, reverse=True)
+        return scored[:top_k]
+
+    def persist_index(self, path: Path | None = None) -> Path:
+        """Write chunk metadata to disk (ingestion artifact, not a vector DB)."""
+        target = path or (RAG_INDEX_DIR / "chunks.json")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        payload = [asdict(chunk) for chunk in self._chunks]
+        target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        return target
+
+
+def _tokenize(text: str) -> set[str]:
+    return set(_TOKEN.findall(text.lower()))
+
+
+def _expand_query_tokens(query: str) -> set[str]:
+    lowered = query.lower()
+    extra: set[str] = set()
+    if "sla" in lowered or "resolution" in lowered:
+        extra |= {"response", "priority", "target", "policy"}
+    if "priority" in lowered:
+        extra |= {"p1", "p2", "critical", "impact"}
+    return extra
+
+
+KnowledgeRetriever = LexicalKnowledgeRetriever
+
+_retriever_cache: LexicalKnowledgeRetriever | object | None = None
+
+
+def get_knowledge_retriever():
+    """Return Chroma retriever when configured and populated, else lexical fallback."""
+    global _retriever_cache
+    if _retriever_cache is not None:
+        return _retriever_cache
+
+    from app.core.config import settings
+
+    if settings.assistant_rag_backend == "chroma":
+        try:
+            from app.assistant.rag.chroma_store import ChromaKnowledgeRetriever
+
+            chroma = ChromaKnowledgeRetriever.from_persist_dir()
+            if chroma._collection.count() > 0:
+                logger.info("RAG using Chroma collection count=%s", chroma._collection.count())
+                _retriever_cache = chroma
+                return _retriever_cache
+        except Exception:
+            logger.warning(
+                "Chroma retriever unavailable; falling back to lexical search.",
+                exc_info=True,
+            )
+
+    logger.info("RAG using lexical retriever")
+    _retriever_cache = LexicalKnowledgeRetriever.from_knowledge_dir()
+    return _retriever_cache
+
+
+def reset_retriever_cache() -> None:
+    """Clear cached retriever (tests)."""
+    global _retriever_cache
+    _retriever_cache = None

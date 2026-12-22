@@ -171,6 +171,7 @@ cd frontend && npm test && npm run lint && npm run build
 | API contract | [docs/api-contract.md](./docs/api-contract.md) |
 | Acceptance criteria | [docs/acceptance-criteria.md](./docs/acceptance-criteria.md) |
 | RAG knowledge pack | [data/support_assistant_rag_knowledge_base/README.md](./data/support_assistant_rag_knowledge_base/README.md) |
+| **C2 AI assistant** (feature branch) | [docs/c2-ai-assistant.md](./docs/c2-ai-assistant.md) |
 
 ## Known limitations (assessment scope)
 

@@ -1,5 +1,13 @@
 """Shared pytest fixtures."""
 
+import os
+
+# Fast assistant defaults for pytest (override in .env for full Gemini + MCP + Chroma).
+os.environ.setdefault("ASSISTANT_USE_MCP", "false")
+os.environ.setdefault("ASSISTANT_MCP_PERSISTENT", "false")
+os.environ.setdefault("ASSISTANT_LLM_MODE", "mock")
+os.environ.setdefault("ASSISTANT_RAG_BACKEND", "lexical")
+
 from collections.abc import Generator
 from pathlib import Path
 from sqlite3 import Connection as SQLiteConnection

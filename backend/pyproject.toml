@@ -10,6 +10,9 @@ dependencies = [
     "alembic>=1.14.0",
     "pydantic-settings>=2.7.0",
     "python-multipart>=0.0.20",
+    "google-genai>=1.0.0",
+    "mcp>=1.2.0,<2",
+    "chromadb>=0.5.0",
 ]
 
 [dependency-groups]

@@ -19,11 +19,20 @@ logger = logging.getLogger("app")
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Configure logging on startup and emit lifecycle messages."""
+    get_settings.cache_clear()
     settings = get_settings()
     configure_logging(settings.log_level)
     logger.info("Starting %s (%s)", settings.app_name, settings.app_env)
-    yield
-    logger.info("Shutting down %s", settings.app_name)
+    from app.assistant.tools.mcp_session import start_persistent_mcp_if_enabled
+
+    start_persistent_mcp_if_enabled()
+    try:
+        yield
+    finally:
+        from app.assistant.tools.mcp_session import stop_persistent_mcp
+
+        stop_persistent_mcp()
+        logger.info("Shutting down %s", settings.app_name)
 
 
 def create_app() -> FastAPI:

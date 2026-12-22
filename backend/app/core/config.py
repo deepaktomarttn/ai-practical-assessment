@@ -1,7 +1,7 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -29,6 +29,39 @@ class Settings(BaseSettings):
     )
     api_v1_prefix: str = Field(default="/api/v1", alias="API_V1_PREFIX")
 
+    # C2 AI assistant
+    gemini_api_key: str | None = Field(default=None, alias="GEMINI_API_KEY")
+    assistant_llm_mode: Literal["auto", "mock", "gemini"] = Field(
+        default="auto",
+        alias="ASSISTANT_LLM_MODE",
+    )
+    assistant_model: str = Field(default="gemini-2.0-flash", alias="ASSISTANT_MODEL")
+    assistant_embedding_model: str = Field(
+        default="gemini-embedding-001",
+        alias="ASSISTANT_EMBEDDING_MODEL",
+    )
+    assistant_rag_backend: Literal["chroma", "lexical"] = Field(
+        default="chroma",
+        alias="ASSISTANT_RAG_BACKEND",
+    )
+    assistant_rag_embedding_mode: Literal["auto", "gemini", "hash"] = Field(
+        default="auto",
+        alias="ASSISTANT_RAG_EMBEDDING_MODE",
+    )
+    assistant_use_mcp: bool = Field(default=True, alias="ASSISTANT_USE_MCP")
+    assistant_mcp_persistent: bool = Field(
+        default=True,
+        alias="ASSISTANT_MCP_PERSISTENT",
+    )
+    assistant_max_history_messages: int = Field(
+        default=20,
+        alias="ASSISTANT_MAX_HISTORY_MESSAGES",
+    )
+    assistant_summarize_after_messages: int = Field(
+        default=12,
+        alias="ASSISTANT_SUMMARIZE_AFTER_MESSAGES",
+    )
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> object:
@@ -52,3 +85,6 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return a cached Settings instance."""
     return Settings()
+
+
+settings = get_settings()

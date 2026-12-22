@@ -13,6 +13,7 @@ import AddIcon from "@mui/icons-material/Add";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import ListAltOutlinedIcon from "@mui/icons-material/ListAltOutlined";
+import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import { Link as RouterLink, Outlet, useLocation } from "react-router-dom";
 
 import { DEFAULT_USER_ID } from "../../api/client";
@@ -45,6 +46,12 @@ const NAV_ITEMS = [
     to: "/tickets/new",
     icon: <AddIcon />,
     match: (pathname: string) => pathname === "/tickets/new",
+  },
+  {
+    label: "Assistant",
+    to: "/assistant",
+    icon: <SmartToyOutlinedIcon />,
+    match: (pathname: string) => pathname === "/assistant",
   },
 ] as const;
 
