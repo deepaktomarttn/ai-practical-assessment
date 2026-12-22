@@ -48,6 +48,14 @@ class Settings(BaseSettings):
         default="auto",
         alias="ASSISTANT_RAG_EMBEDDING_MODE",
     )
+    assistant_rag_lexical_first: bool = Field(
+        default=True,
+        alias="ASSISTANT_RAG_LEXICAL_FIRST",
+    )
+    assistant_rag_fast_synthesis: bool = Field(
+        default=False,
+        alias="ASSISTANT_RAG_FAST_SYNTHESIS",
+    )
     assistant_use_mcp: bool = Field(default=True, alias="ASSISTANT_USE_MCP")
     assistant_mcp_persistent: bool = Field(
         default=True,

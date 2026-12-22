@@ -79,7 +79,48 @@ def _expand_query_tokens(query: str) -> set[str]:
 
 KnowledgeRetriever = LexicalKnowledgeRetriever
 
+LEXICAL_STRONG_SCORE = 4.0
+CHROMA_MIN_SCORE = 0.25
+
 _retriever_cache: LexicalKnowledgeRetriever | object | None = None
+
+
+def retrieve_for_query(query: str, *, top_k: int = 4) -> list[RetrievalResult]:
+    """Retrieve KB chunks; lexical-first avoids a Gemini embed call on typical policy FAQs."""
+    from app.core.config import settings
+
+    lexical = LexicalKnowledgeRetriever.from_knowledge_dir()
+    lexical_hits = lexical.retrieve(query, top_k=top_k)
+    if (
+        settings.assistant_rag_lexical_first
+        and lexical_hits
+        and lexical_hits[0].score >= LEXICAL_STRONG_SCORE
+    ):
+        logger.info(
+            "RAG lexical-first hit score=%.2f source=%s",
+            lexical_hits[0].score,
+            lexical_hits[0].chunk.source_file,
+        )
+        return lexical_hits
+
+    retriever = get_knowledge_retriever()
+    if isinstance(retriever, LexicalKnowledgeRetriever):
+        return lexical_hits
+
+    chroma_hits = retriever.retrieve(query, top_k=top_k)
+    return chroma_hits if chroma_hits else lexical_hits
+
+
+def filter_weak_retrieval_results(results: list[RetrievalResult]) -> list[RetrievalResult]:
+    """Drop low-confidence lexical or Chroma hits."""
+    if not results:
+        return results
+    top = results[0].score
+    if top >= 1.0 and top < LEXICAL_STRONG_SCORE:
+        return []
+    if top < 1.0 and top < CHROMA_MIN_SCORE:
+        return []
+    return results
 
 
 def get_knowledge_retriever():

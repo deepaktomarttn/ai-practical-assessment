@@ -3,6 +3,7 @@ import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 
 import type { StatusCounts } from "../../hooks/useTicketStatusCounts";
 import type { TicketStatus } from "../../types";
@@ -58,7 +59,7 @@ function CountBox({
         border: selected ? "2px solid rgba(255,255,255,0.95)" : "1px solid transparent",
         outline: selected ? `2px solid ${accent}` : "none",
         outlineOffset: 1,
-        borderRadius: 1.5,
+        borderRadius: 2,
         backgroundImage: gradient,
         backgroundColor: accent,
         color: text,
@@ -66,15 +67,27 @@ function CountBox({
         py: 1.5,
         cursor: onClick ? "pointer" : "default",
         font: "inherit",
+        position: "relative",
+        overflow: "hidden",
+        "&::after": {
+          content: '""',
+          position: "absolute",
+          inset: 0,
+          background:
+            "linear-gradient(120deg, transparent 40%, rgba(255,255,255,0.12) 50%, transparent 60%)",
+          opacity: 0,
+          transition: "opacity 0.25s ease",
+        },
         boxShadow: selected
-          ? "0 4px 12px rgba(0, 0, 0, 0.22)"
-          : "0 2px 6px rgba(0, 0, 0, 0.14)",
+          ? `0 0 24px ${alpha(accent, 0.55)}, 0 4px 16px rgba(0,0,0,0.35)`
+          : `0 0 12px ${alpha(accent, 0.25)}, 0 2px 8px rgba(0,0,0,0.25)`,
         transition:
-          "transform 0.15s ease, box-shadow 0.15s ease, outline-color 0.15s ease",
+          "transform 0.15s ease, box-shadow 0.2s ease, outline-color 0.15s ease",
         "&:hover": onClick
           ? {
-              transform: "translateY(-1px)",
-              boxShadow: "0 4px 14px rgba(0, 0, 0, 0.2)",
+              transform: "translateY(-2px)",
+              boxShadow: `0 0 28px ${alpha(accent, 0.6)}, 0 6px 20px rgba(0,0,0,0.3)`,
+              "&::after": { opacity: 1 },
             }
           : undefined,
       }}

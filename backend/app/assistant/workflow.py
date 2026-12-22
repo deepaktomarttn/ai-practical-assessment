@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from app.assistant.llm.client import LLMClient, MockLLMClient, build_llm_client
 from app.core.log_util import preview_text
 from app.assistant.memory.service import ConversationMemoryService
-from app.assistant.rag.retriever import LexicalKnowledgeRetriever, get_knowledge_retriever
+from app.assistant.rag.retriever import filter_weak_retrieval_results, retrieve_for_query
+from app.core.config import get_settings
 from app.assistant.tools.gateway import ToolExecutionError, build_ticket_gateway
 from app.schemas.ticket import Priority
 
@@ -432,14 +433,7 @@ class AssistantWorkflow:
         return f"Using our earlier context and the latest application data:\n\n{live}"
 
     def _answer_with_rag(self, message: str, conversation) -> tuple[str, list[str]]:
-        retriever = get_knowledge_retriever()
-        results = retriever.retrieve(message)
-        if (
-            results
-            and isinstance(retriever, LexicalKnowledgeRetriever)
-            and results[0].score < 4.0
-        ):
-            results = []
+        results = filter_weak_retrieval_results(retrieve_for_query(message))
         sources = [r.chunk.source_file for r in results]
         logger.info(
             "RAG retrieve hits=%d sources=%s query=%s",
@@ -457,8 +451,13 @@ class AssistantWorkflow:
         context_blocks = [
             f"[{r.chunk.source_file} — {r.chunk.heading}]\n{r.chunk.text}" for r in results
         ]
+        synthesizer = (
+            MockLLMClient()
+            if get_settings().assistant_rag_fast_synthesis
+            else self._llm
+        )
         try:
-            answer = self._llm.generate(
+            answer = synthesizer.generate(
                 user_message=message,
                 context_blocks=context_blocks,
                 history=self._memory.history_for_llm(conversation),

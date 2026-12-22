@@ -9,6 +9,7 @@ import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import AddIcon from "@mui/icons-material/Add";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
@@ -20,6 +21,7 @@ import { DEFAULT_USER_ID } from "../../api/client";
 import { getErrorMessage } from "../../api/errors";
 import { useExportTickets } from "../../hooks/useExportTickets";
 import { useUsers } from "../../hooks/useUsers";
+import { brand } from "../../theme/brand";
 import { ErrorAlert } from "../common/ErrorAlert";
 
 const DRAWER_WIDTH = 220;
@@ -82,9 +84,13 @@ export function AppLayout() {
               color: "inherit",
               textDecoration: "none",
               minWidth: 180,
+              fontFamily: '"Space Grotesk", sans-serif',
+              fontWeight: 700,
+              letterSpacing: "0.04em",
+              textShadow: `0 0 20px ${alpha(brand.neonCyan, 0.5)}`,
             }}
           >
-            Support Tickets
+            Support Desk
           </Typography>
           <Typography
             variant="body2"
@@ -97,10 +103,13 @@ export function AppLayout() {
             Logged in as: {activeUserLabel}
           </Typography>
           <Button
-            color="inherit"
+            variant="contained"
+            color="secondary"
+            size="small"
             startIcon={<FileDownloadOutlinedIcon />}
             onClick={() => exportMutation.mutate({})}
             disabled={exportMutation.isPending}
+            sx={{ boxShadow: "none" }}
           >
             {exportMutation.isPending ? "Exporting…" : "Export My Tickets"}
           </Button>
@@ -115,8 +124,32 @@ export function AppLayout() {
           [`& .MuiDrawer-paper`]: {
             width: DRAWER_WIDTH,
             boxSizing: "border-box",
-            borderRight: 1,
-            borderColor: "divider",
+          },
+          "& .MuiListItemButton-root": {
+            borderRadius: 2,
+            mx: 1.25,
+            my: 0.35,
+            color: alpha("#fff", 0.72),
+            "& .MuiListItemIcon-root": {
+              color: alpha("#fff", 0.5),
+            },
+            "&:hover": {
+              backgroundColor: alpha(brand.neonCyan, 0.08),
+            },
+            "&.Mui-selected": {
+              color: "#fff",
+              backgroundColor: alpha(brand.neonCyan, 0.14),
+              boxShadow: `inset 0 0 0 1px ${alpha(brand.neonCyan, 0.45)}, 0 0 16px ${alpha(
+                brand.neonCyan,
+                0.2,
+              )}`,
+              "& .MuiListItemIcon-root": {
+                color: brand.neonCyan,
+              },
+            },
+          },
+          "& .MuiDivider-root": {
+            borderColor: alpha("#fff", 0.08),
           },
           display: { xs: "none", md: "block" },
         }}
@@ -139,8 +172,7 @@ export function AppLayout() {
           <Divider sx={{ my: 1 }} />
           <Typography
             variant="caption"
-            color="text.secondary"
-            sx={{ px: 2, display: "block" }}
+            sx={{ px: 2, display: "block", color: "rgba(255,255,255,0.45)", lineHeight: 1.45 }}
           >
             Click a status count on the dashboard to open filtered tickets.
           </Typography>
@@ -156,7 +188,8 @@ export function AppLayout() {
           left: 0,
           right: 0,
           zIndex: (theme) => theme.zIndex.appBar - 1,
-          bgcolor: "background.paper",
+          bgcolor: alpha(brand.panel, 0.92),
+          backdropFilter: "blur(12px)",
           borderBottom: 1,
           borderColor: "divider",
           px: 1,

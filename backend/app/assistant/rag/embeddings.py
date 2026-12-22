@@ -61,7 +61,7 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
         if cached is not None:
             return cached
         vector = self._embed(text, task_type="RETRIEVAL_QUERY")
-        if len(self._query_cache) >= 32:
+        if len(self._query_cache) >= 128:
             self._query_cache.pop(next(iter(self._query_cache)))
         self._query_cache[cache_key] = vector
         return vector

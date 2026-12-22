@@ -1,4 +1,5 @@
 import type { TicketStatus } from "../types";
+import { brand } from "../theme/brand";
 
 /** Solid accent + filled gradient for status UI (counts + badges). */
 export const STATUS_STYLE: Record<
@@ -6,35 +7,35 @@ export const STATUS_STYLE: Record<
   { accent: string; gradient: string; text: string }
 > = {
   Open: {
-    accent: "#0288d1",
-    gradient: "linear-gradient(135deg, #4fc3f7 0%, #0288d1 55%, #01579b 100%)",
+    accent: "#0ea5e9",
+    gradient: "linear-gradient(135deg, #7dd3fc 0%, #0ea5e9 50%, #0369a1 100%)",
     text: "#ffffff",
   },
   "In Progress": {
-    accent: "#ed6c02",
-    gradient: "linear-gradient(135deg, #ffb74d 0%, #ed6c02 55%, #e65100 100%)",
+    accent: "#f97316",
+    gradient: "linear-gradient(135deg, #fdba74 0%, #f97316 50%, #c2410c 100%)",
     text: "#ffffff",
   },
   Resolved: {
-    accent: "#2e7d32",
-    gradient: "linear-gradient(135deg, #81c784 0%, #43a047 55%, #1b5e20 100%)",
+    accent: brand.tealDark,
+    gradient: `linear-gradient(135deg, #5eead4 0%, ${brand.teal} 50%, ${brand.tealDark} 100%)`,
     text: "#ffffff",
   },
   Closed: {
-    accent: "#616161",
-    gradient: "linear-gradient(135deg, #9e9e9e 0%, #616161 55%, #424242 100%)",
+    accent: "#78716c",
+    gradient: "linear-gradient(135deg, #d6d3d1 0%, #78716c 50%, #44403c 100%)",
     text: "#ffffff",
   },
   Cancelled: {
-    accent: "#d32f2f",
-    gradient: "linear-gradient(135deg, #ef9a9a 0%, #e53935 55%, #b71c1c 100%)",
+    accent: brand.roseDark,
+    gradient: `linear-gradient(135deg, ${brand.coral} 0%, ${brand.rose} 50%, ${brand.roseDark} 100%)`,
     text: "#ffffff",
   },
 };
 
-/** Gradient for the aggregate "All" count box. */
+/** Gradient for the aggregate "All" count box (aligned with app theme). */
 export const ALL_COUNT_STYLE = {
-  accent: "#0f4c5c",
-  gradient: "linear-gradient(135deg, #4db6ac 0%, #0f4c5c 55%, #062c36 100%)",
+  accent: brand.neonViolet,
+  gradient: `linear-gradient(135deg, ${brand.neonCyan} 0%, ${brand.neonViolet} 50%, ${brand.roseDark} 100%)`,
   text: "#ffffff",
 } as const;

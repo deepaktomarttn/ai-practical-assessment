@@ -22,10 +22,13 @@ import { PRIORITIES, TICKET_STATUSES } from "../../utils/constants";
 import { STATUS_STYLE } from "../../utils/statusStyles";
 
 const PRIORITY_COLORS: Record<string, string> = {
-  low: "#78909c",
-  medium: "#0288d1",
-  high: "#d32f2f",
+  low: "#a8a29e",
+  medium: "#22d3ee",
+  high: "#f43f5e",
 };
+
+const CHART_GRID = "rgba(34, 211, 238, 0.12)";
+const CHART_AXIS = "#94a3b8";
 
 interface TicketChartsProps {
   stats?: TicketStats;
@@ -148,9 +151,9 @@ export function TicketCharts({ stats, loading = false }: TicketChartsProps) {
                   data={priorityVsStatus}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="priority" />
-                  <YAxis allowDecimals={false} />
+                  <CartesianGrid stroke={CHART_GRID} strokeDasharray="3 3" />
+                  <XAxis dataKey="priority" stroke={CHART_AXIS} tick={{ fill: CHART_AXIS }} />
+                  <YAxis allowDecimals={false} stroke={CHART_AXIS} tick={{ fill: CHART_AXIS }} />
                   <Tooltip />
                   <Legend />
                   {TICKET_STATUSES.map((status) => (
@@ -182,9 +185,15 @@ export function TicketCharts({ stats, loading = false }: TicketChartsProps) {
                   data={statusOverTime}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="period" interval="preserveStartEnd" minTickGap={28} />
-                  <YAxis allowDecimals={false} />
+                  <CartesianGrid stroke={CHART_GRID} strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="period"
+                    interval="preserveStartEnd"
+                    minTickGap={28}
+                    stroke={CHART_AXIS}
+                    tick={{ fill: CHART_AXIS }}
+                  />
+                  <YAxis allowDecimals={false} stroke={CHART_AXIS} tick={{ fill: CHART_AXIS }} />
                   <Tooltip />
                   <Legend />
                   {TICKET_STATUSES.map((status) => (
@@ -215,9 +224,15 @@ export function TicketCharts({ stats, loading = false }: TicketChartsProps) {
                   data={createdOverTime}
                   margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="period" interval="preserveStartEnd" minTickGap={28} />
-                  <YAxis allowDecimals={false} />
+                  <CartesianGrid stroke={CHART_GRID} strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="period"
+                    interval="preserveStartEnd"
+                    minTickGap={28}
+                    stroke={CHART_AXIS}
+                    tick={{ fill: CHART_AXIS }}
+                  />
+                  <YAxis allowDecimals={false} stroke={CHART_AXIS} tick={{ fill: CHART_AXIS }} />
                   <Tooltip />
                   <Legend />
                   <Line
