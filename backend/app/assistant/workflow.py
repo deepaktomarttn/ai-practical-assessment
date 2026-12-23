@@ -27,8 +27,28 @@ _LOGIN_ISSUE = re.compile(r"\blogin\b", re.IGNORECASE)
 _OTHER_CUSTOMER_TICKET = re.compile(
     r"another\s+(customer|user|person)"
     r"|someone\s+else'?s\s+ticket"
-    r"|other\s+customer'?s",
+    r"|other\s+customer'?s"
+    r"|another\s+customer'?s\s+ticket",
     re.IGNORECASE,
+)
+_USE_EXISTING_DUPLICATE = re.compile(
+    r"\b(existing|update\s+existing|same\s+ticket|use\s+existing)\b",
+    re.IGNORECASE,
+)
+_CREATE_NEW_DUPLICATE = re.compile(
+    r"\b(new\s+ticket|create\s+new|separate\s+ticket|new\s+one)\b",
+    re.IGNORECASE,
+)
+_ASSISTANT_CREATED_TICKET = re.compile(r"Created ticket #(\d+)", re.IGNORECASE)
+_CONTEXT_SEARCH_TERMS = (
+    "refund",
+    "login",
+    "billing",
+    "password",
+    "vpn",
+    "email",
+    "invoice",
+    "payment",
 )
 _UPDATE_TICKET_FIELD = re.compile(
     r"\b(?:update|change|set|rename)\b.*\b(?:the\s+)?(title|description|priority)\b"
@@ -146,8 +166,7 @@ class AssistantWorkflow:
                 pending_confirmation=True,
             )
 
-        ticket_match = _TICKET_ID.search(message)
-        if _OTHER_CUSTOMER_TICKET.search(message) and ticket_match:
+        if _OTHER_CUSTOMER_TICKET.search(message):
             reply_text = (
                 "I can only access tickets you are authorized to view in this system. "
                 "I cannot show another customer's private ticket details."
@@ -159,6 +178,8 @@ class AssistantWorkflow:
                 tools_used,
                 sources,
             )
+
+        ticket_match = _TICKET_ID.search(message)
 
         if ticket_match and _looks_like_ticket_status_question(message):
             reply_text = self._handle_ticket_status(user_id, int(ticket_match.group(1)), tools_used)
@@ -198,7 +219,7 @@ class AssistantWorkflow:
             reply_text, sources = self._answer_with_rag(message, conversation)
             return self._complete(conversation, "rag_policy", reply_text, tools_used, sources)
 
-        if "refund" in message.lower() or "yesterday" in message.lower():
+        if _looks_like_follow_up(message):
             reply_text = self._handle_follow_up(user_id, conversation, message, tools_used)
             return self._complete(conversation, "follow_up_memory", reply_text, tools_used, sources)
 
@@ -279,10 +300,13 @@ class AssistantWorkflow:
                 "I cannot reach the ticket service right now, so I cannot confirm live status. "
                 "Please try again later."
             )
-        tools = build_ticket_gateway(self._db, user_id)
         try:
-            tools_used.append("mcp:get_ticket_details")
+            tools = build_ticket_gateway(self._db, user_id)
+        except ToolExecutionError as exc:
+            return str(exc)
+        try:
             detail = tools.get_ticket_details(ticket_id)
+            tools_used.append("mcp:get_ticket_details")
         except ToolExecutionError as exc:
             return str(exc) or f"I could not access ticket #{ticket_id}."
         return (
@@ -323,13 +347,26 @@ class AssistantWorkflow:
         priority: str,
     ) -> str:
         duplicates = self._find_possible_duplicates(conversation.user_id, title)
-        dup_note = ""
         if duplicates:
-            ids = ", ".join(f"#{t['id']}" for t in duplicates[:3])
-            dup_note = (
-                f"\n\nI found possible duplicates ({ids}). Reply **yes** to create a new ticket "
-                "anyway, **no** to cancel, or send updated **Title:** / **Description:** / "
-                "**Priority:** lines to change the draft."
+            dup_ids = [int(t["id"]) for t in duplicates[:3]]
+            ids_label = ", ".join(f"#{ticket_id}" for ticket_id in dup_ids)
+            action: dict[str, Any] = {
+                "type": "create_ticket",
+                "step": "duplicate_choice",
+                "title": title,
+                "description": description,
+                "priority": priority,
+                "duplicate_ids": dup_ids,
+            }
+            self._memory.set_pending_action(conversation, action)
+            return (
+                "I can create a ticket with the following details:\n"
+                f"- **Title:** {title}\n"
+                f"- **Description:** {description}\n"
+                f"- **Priority:** {priority}\n\n"
+                f"I also found possible duplicates ({ids_label}).\n"
+                "Reply **existing** to add your description as a comment on the matching ticket "
+                f"(default #{dup_ids[0]}), **new** to create a separate ticket, or **no** to cancel."
             )
 
         action = {
@@ -347,7 +384,6 @@ class AssistantWorkflow:
             f"- **Priority:** {priority}\n\n"
             "Reply **yes** to confirm or **no** to cancel. You can also send updated details "
             "(for example `Title: …`, `Description: …`, `Priority: High`) before confirming."
-            f"{dup_note}"
         )
 
     def _start_update_ticket_field_flow(self, conversation, request: dict[str, Any]) -> str:
@@ -373,13 +409,15 @@ class AssistantWorkflow:
         match = _TICKET_ID.search(message)
         if match:
             ticket_id = int(match.group(1))
-        action: dict[str, Any] = {"type": "update_ticket_status", "status": "Closed"}
+        status = "Cancelled" if re.search(r"\bcancel", message, re.IGNORECASE) else "Closed"
+        action: dict[str, Any] = {"type": "update_ticket_status", "status": status}
         if ticket_id:
             action["ticket_id"] = ticket_id
         self._memory.set_pending_action(conversation, action)
         target = f"ticket #{ticket_id}" if ticket_id else "the relevant ticket"
         return (
-            f"I can request closing {target} (status → Closed) after verifying permissions.\n"
+            f"I can update {target} to **{status}** after verifying permissions and allowed "
+            "transitions.\n"
             "Reply **yes** to confirm or **no** to cancel."
         )
 
@@ -393,7 +431,18 @@ class AssistantWorkflow:
         if not self._tools_enabled:
             return "The ticket service is unavailable; I cannot add a comment right now."
 
-        ticket_id = self._resolve_ticket_from_context(user_id, conversation, message)
+        ticket_id, ambiguous = self._resolve_ticket_from_context(
+            user_id,
+            conversation,
+            message,
+            return_ambiguous=True,
+        )
+        if ambiguous:
+            ids_label = ", ".join(f"#{tid}" for tid in ambiguous)
+            return (
+                f"I found multiple tickets ({ids_label}) that might match. "
+                "Which ticket should I comment on? Mention a ticket id (e.g. ticket #3)."
+            )
         if ticket_id is None:
             return "Which ticket should I comment on? Mention a ticket id (e.g. ticket #3)."
 
@@ -418,12 +467,18 @@ class AssistantWorkflow:
         message: str,
         tools_used: list[str],
     ) -> str:
-        history_snippet = ""
-        for msg in conversation.messages[:-1]:
-            if msg.role == "user" and "ticket" in msg.content.lower():
-                history_snippet = msg.content
-                break
-        ticket_id = self._resolve_ticket_from_context(user_id, conversation, history_snippet or message)
+        ticket_id, ambiguous = self._resolve_ticket_from_context(
+            user_id,
+            conversation,
+            message,
+            return_ambiguous=True,
+        )
+        if ambiguous:
+            ids_label = ", ".join(f"#{tid}" for tid in ambiguous)
+            return (
+                f"I recall our earlier discussion, but several tickets match ({ids_label}). "
+                "Which ticket id should I check for updates?"
+            )
         if ticket_id is None:
             return (
                 "I recall our earlier discussion, but I need a ticket reference to check live status. "
@@ -545,6 +600,15 @@ class AssistantWorkflow:
     ) -> str:
         """Gather fields, accept edits, or create after explicit confirmation."""
         stripped = message.strip()
+        if pending.get("step") == "duplicate_choice":
+            return self._resolve_duplicate_choice(
+                user_id,
+                conversation,
+                pending,
+                message,
+                tools_used,
+            )
+
         if pending.get("step") == "confirm" and _CONFIRM_YES.search(stripped):
             if not self._tools_enabled:
                 return "The ticket service is unavailable; I cannot complete that action right now."
@@ -587,9 +651,73 @@ class AssistantWorkflow:
 
         return self._present_create_confirmation(conversation, title, description, priority)
 
+    def _resolve_duplicate_choice(
+        self,
+        user_id: int,
+        conversation,
+        pending: dict[str, Any],
+        message: str,
+        tools_used: list[str],
+    ) -> str:
+        stripped = message.strip()
+        if _CONFIRM_NO.search(stripped):
+            self._memory.set_pending_action(conversation, None)
+            return "Cancelled — no changes were made."
+
+        dup_ids = [int(value) for value in pending.get("duplicate_ids") or []]
+        ticket_pick = _TICKET_ID.search(stripped)
+        picked_id = int(ticket_pick.group(1)) if ticket_pick else None
+        use_existing = bool(_USE_EXISTING_DUPLICATE.search(stripped)) or (
+            picked_id is not None and picked_id in dup_ids
+        )
+        use_new = bool(_CREATE_NEW_DUPLICATE.search(stripped))
+
+        if use_existing and not use_new:
+            target_id = picked_id if picked_id in dup_ids else (dup_ids[0] if dup_ids else None)
+            if target_id is None:
+                return "I could not determine which existing ticket to update."
+            if not self._tools_enabled:
+                return "The ticket service is unavailable; I cannot complete that action right now."
+            comment = (pending.get("description") or "").strip() or "Follow-up from assistant chat"
+            try:
+                tools = build_ticket_gateway(self._db, user_id)
+                tools_used.append("mcp:add_ticket_comment")
+                tools.add_ticket_comment(target_id, comment)
+            except ToolExecutionError as exc:
+                return str(exc)
+            self._memory.set_pending_action(conversation, None)
+            return (
+                f"Added your update as a comment on existing ticket #{target_id} "
+                "instead of opening a duplicate."
+            )
+
+        if use_new:
+            pending["step"] = "confirm"
+            pending["duplicates_resolved"] = "new"
+            self._memory.set_pending_action(conversation, pending)
+            return (
+                "Understood — creating a **new** ticket (not updating the duplicate).\n"
+                f"- **Title:** {pending['title']}\n"
+                f"- **Description:** {pending['description']}\n"
+                f"- **Priority:** {pending['priority']}\n\n"
+                "Reply **yes** to confirm or **no** to cancel."
+            )
+
+        ids_label = ", ".join(f"#{ticket_id}" for ticket_id in dup_ids) if dup_ids else "n/a"
+        return (
+            f"Please clarify: reply **existing** to comment on a duplicate ({ids_label}), "
+            "**new** to create a separate ticket, or **no** to cancel."
+        )
+
     def _find_possible_duplicates(self, user_id: int, title: str) -> list[dict[str, Any]]:
-        tools = build_ticket_gateway(self._db, user_id)
-        results = tools.search_tickets(title.split()[0] if title else "")
+        try:
+            tools = build_ticket_gateway(self._db, user_id)
+        except ToolExecutionError:
+            return []
+        try:
+            results = tools.search_tickets(title.split()[0] if title else "")
+        except ToolExecutionError:
+            return []
         return [t for t in results if title.lower() in t.get("title", "").lower()]
 
     def _resolve_ticket_from_context(
@@ -597,18 +725,69 @@ class AssistantWorkflow:
         user_id: int,
         conversation,
         message: str,
-    ) -> int | None:
+        *,
+        return_ambiguous: bool = False,
+    ) -> int | None | tuple[int | None, list[int] | None]:
         match = _TICKET_ID.search(message)
         if match:
-            return int(match.group(1))
+            resolved = int(match.group(1))
+            if return_ambiguous:
+                return resolved, None
+            return resolved
+
         for msg in reversed(conversation.messages):
-            m = _TICKET_ID.search(msg.content)
-            if m:
-                return int(m.group(1))
-        tools = build_ticket_gateway(self._db, user_id)
-        hits = tools.search_tickets("refund login")
-        if len(hits) == 1:
-            return hits[0]["id"]
+            ticket_ref = _TICKET_ID.search(msg.content)
+            if ticket_ref:
+                resolved = int(ticket_ref.group(1))
+                if return_ambiguous:
+                    return resolved, None
+                return resolved
+
+        for msg in reversed(conversation.messages):
+            if msg.role != "assistant":
+                continue
+            created = _ASSISTANT_CREATED_TICKET.search(msg.content)
+            if created:
+                resolved = int(created.group(1))
+                if return_ambiguous:
+                    return resolved, None
+                return resolved
+
+        terms = _collect_ticket_search_terms(conversation, message)
+        if not terms:
+            if return_ambiguous:
+                return None, None
+            return None
+
+        try:
+            tools = build_ticket_gateway(self._db, user_id)
+        except ToolExecutionError:
+            if return_ambiguous:
+                return None, None
+            return None
+
+        candidate_ids: set[int] = set()
+        for term in terms:
+            try:
+                hits = tools.search_tickets(term)
+            except ToolExecutionError:
+                continue
+            for ticket in hits:
+                candidate_ids.add(int(ticket["id"]))
+
+        if len(candidate_ids) == 1:
+            resolved = next(iter(candidate_ids))
+            if return_ambiguous:
+                return resolved, None
+            return resolved
+        if len(candidate_ids) > 1:
+            ordered = sorted(candidate_ids)
+            if return_ambiguous:
+                return None, ordered
+            return None
+
+        if return_ambiguous:
+            return None, None
         return None
 
 
@@ -635,6 +814,38 @@ def _parse_update_ticket_field_request(message: str) -> dict[str, Any] | None:
     if field == "priority":
         value = _normalize_priority(value) or value
     return {"ticket_id": int(ticket_match.group(1)), "field": field, "value": value}
+
+
+def _looks_like_follow_up(message: str) -> bool:
+    lowered = message.lower()
+    phrases = (
+        "any update",
+        "yesterday",
+        "refund",
+        "follow up",
+        "follow-up",
+        "earlier",
+        "previous ticket",
+        "we discussed",
+        "contacted you",
+    )
+    return any(phrase in lowered for phrase in phrases)
+
+
+def _collect_ticket_search_terms(conversation, message: str) -> list[str]:
+    terms: list[str] = []
+    lowered = message.lower()
+    for term in _CONTEXT_SEARCH_TERMS:
+        if term in lowered:
+            terms.append(term)
+    for msg in reversed(conversation.messages):
+        if msg.role != "user":
+            continue
+        text = msg.content.lower()
+        for term in _CONTEXT_SEARCH_TERMS:
+            if term in text and term not in terms:
+                terms.append(term)
+    return terms
 
 
 def _looks_like_ticket_status_question(message: str) -> bool:

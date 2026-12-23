@@ -189,7 +189,31 @@ and final verification.
 
 ---
 
-## 12. Related Artifacts
+## 12. C2 AI Support Assistant (extension)
+
+**Scope:** LLM + RAG (synthetic KB only), MCP ticket tools, SQLite conversation memory,
+and a rule-based workflow (no LangGraph) on `feature/c2-ai-assistant`.
+
+**Separation of concerns:** Policies/FAQs live in
+`data/support_assistant_rag_knowledge_base/` and Chroma/lexical index. Live tickets,
+comments, and status are read/written only via `ticket_tools` / MCP with server-side
+`ticket_access` checks. Assistant threads are stored in `assistant_*` tables.
+
+**Trade-offs:** Lexical-first retrieval and mock LLM in pytest keep CI fast; Gemini
+is used for demos when `GEMINI_API_KEY` is set. Hash embeddings are documented as
+the low-dependency alternative to Sentence Transformers. MCP is pinned below v2;
+when `ASSISTANT_MCP_INPROCESS_FALLBACK=false`, a dead MCP subprocess surfaces a
+clear error instead of silent in-process success (PDF scenario 10).
+
+**PDF gap closure:** Duplicate creates offer **existing** (comment on match) vs
+**new** (confirm create); follow-ups and comments resolve tickets from conversation
+text and search; cross-customer requests are refused before tools run.
+
+Runbook and demo checklist: [c2-ai-assistant.md](./c2-ai-assistant.md).
+
+---
+
+## 13. Related Artifacts
 
 - Prompt history: `/artifacts/prompt-history/`
 - Tool workflow: `/artifacts/tool-workflow.md`

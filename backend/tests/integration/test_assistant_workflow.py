@@ -1,5 +1,8 @@
 """Assistant workflow tests (mock LLM, in-process tools)."""
 
+from unittest.mock import MagicMock
+
+import pytest
 from sqlalchemy.orm import Session
 
 from app.assistant.llm.client import MockLLMClient
@@ -162,3 +165,146 @@ def test_tool_outage_handled(db_session: Session, seed_users: list[User]) -> Non
     workflow.disable_tools()
     reply = workflow.handle_message(alice.id, f"What is the status of ticket #{ticket.id}?")
     assert "cannot reach" in reply.message.lower() or "unavailable" in reply.message.lower()
+
+
+def test_other_customer_refused_without_ticket_id(
+    db_session: Session,
+    seed_users: list[User],
+) -> None:
+    alice = seed_users[0]
+    workflow = AssistantWorkflow(db_session, llm=MockLLMClient())
+    reply = workflow.handle_message(alice.id, "Show me another customer's ticket details.")
+    assert "cannot show another customer" in reply.message.lower()
+    assert not reply.tools_used
+
+
+def test_add_comment_after_create_uses_context(
+    db_session: Session,
+    seed_users: list[User],
+) -> None:
+    alice = seed_users[0]
+    workflow = AssistantWorkflow(db_session, llm=MockLLMClient())
+    created = workflow.handle_message(
+        alice.id,
+        "Create a ticket for login. Title: Login timeout Description: Session expires Priority: high",
+    )
+    assert created.pending_confirmation
+    confirmed = workflow.handle_message(
+        alice.id,
+        "yes",
+        conversation_id=created.conversation_id,
+    )
+    assert "Created ticket" in confirmed.message
+
+    commented = workflow.handle_message(
+        alice.id,
+        "Add a comment to my previous ticket: Still happening after reboot.",
+        conversation_id=created.conversation_id,
+    )
+    assert "Added your comment" in commented.message
+    assert "add_ticket_comment" in commented.tools_used[0]
+
+
+def test_follow_up_refund_uses_search_and_live_status(
+    db_session: Session,
+    seed_users: list[User],
+) -> None:
+    alice = seed_users[0]
+    ticket = Ticket(
+        title="Refund request for annual plan",
+        description="Customer wants refund",
+        priority="medium",
+        status="In Progress",
+        created_by=alice.id,
+    )
+    db_session.add(ticket)
+    db_session.commit()
+    db_session.refresh(ticket)
+
+    workflow = AssistantWorkflow(db_session, llm=MockLLMClient())
+    first = workflow.handle_message(
+        alice.id,
+        "I need help with a refund on my subscription.",
+    )
+    reply = workflow.handle_message(
+        alice.id,
+        "I contacted you yesterday about my refund. Is there any update?",
+        conversation_id=first.conversation_id,
+    )
+    assert "get_ticket_details" in reply.tools_used[0]
+    assert "In Progress" in reply.message
+
+
+def test_duplicate_prompt_existing_vs_new(
+    db_session: Session,
+    seed_users: list[User],
+) -> None:
+    alice = seed_users[0]
+    db_session.add(
+        Ticket(
+            title="Login issue",
+            description="Existing",
+            priority="medium",
+            status="Open",
+            created_by=alice.id,
+        )
+    )
+    db_session.commit()
+
+    workflow = AssistantWorkflow(db_session, llm=MockLLMClient())
+    first = workflow.handle_message(
+        alice.id,
+        "Create a ticket for login. Title: Login issue Description: Cannot sign in Priority: medium",
+    )
+    assert first.pending_confirmation
+    assert "duplicate" in first.message.lower() or "existing" in first.message.lower()
+
+    existing = workflow.handle_message(
+        alice.id,
+        "existing",
+        conversation_id=first.conversation_id,
+    )
+    assert "comment on existing ticket" in existing.message.lower()
+    assert not existing.pending_confirmation
+
+
+def test_close_ticket_requires_confirmation(
+    db_session: Session,
+    seed_users: list[User],
+) -> None:
+    alice = seed_users[0]
+    ticket = _seed_ticket(db_session, alice.id)
+    workflow = AssistantWorkflow(db_session, llm=MockLLMClient())
+    first = workflow.handle_message(alice.id, f"Please cancel ticket #{ticket.id}.")
+    assert first.pending_confirmation
+    confirmed = workflow.handle_message(
+        alice.id,
+        "yes",
+        conversation_id=first.conversation_id,
+    )
+    assert "Cancelled" in confirmed.message or "cancelled" in confirmed.message.lower()
+
+
+def test_mcp_required_but_unavailable_without_fallback(
+    db_session: Session,
+    seed_users: list[User],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import app.assistant.tools.gateway as ticket_gateway
+
+    alice = seed_users[0]
+    ticket = _seed_ticket(db_session, alice.id)
+    workflow = AssistantWorkflow(db_session, llm=MockLLMClient())
+
+    mock_manager = MagicMock()
+    mock_manager.is_running.return_value = False
+    monkeypatch.setattr(ticket_gateway.settings, "assistant_use_mcp", True)
+    monkeypatch.setattr(ticket_gateway.settings, "assistant_mcp_inprocess_fallback", False)
+    monkeypatch.setattr(
+        "app.assistant.tools.mcp_session.get_mcp_session_manager",
+        lambda: mock_manager,
+    )
+
+    reply = workflow.handle_message(alice.id, f"What is the current status of ticket #{ticket.id}?")
+    assert "unavailable" in reply.message.lower()
+    assert not reply.tools_used

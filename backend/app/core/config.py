@@ -61,6 +61,10 @@ class Settings(BaseSettings):
         default=True,
         alias="ASSISTANT_MCP_PERSISTENT",
     )
+    assistant_mcp_inprocess_fallback: bool = Field(
+        default=False,
+        alias="ASSISTANT_MCP_INPROCESS_FALLBACK",
+    )
     assistant_max_history_messages: int = Field(
         default=20,
         alias="ASSISTANT_MAX_HISTORY_MESSAGES",
