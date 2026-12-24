@@ -102,9 +102,10 @@ export function AssistantPage() {
           const prior = list.find((c) => c.id === data.conversation_id);
           const entry: AssistantConversationSummary = {
             id: data.conversation_id,
-            title: prior?.title && prior.title !== "New chat"
-              ? prior.title
-              : titleFromFirstMessage(text),
+            title:
+              prior?.title && prior.title !== "New chat"
+                ? prior.title
+                : titleFromFirstMessage(text),
             updated_at: new Date().toISOString(),
             message_count: (prior?.message_count ?? 0) + 2,
             pending_confirmation: data.pending_confirmation,
@@ -145,9 +146,7 @@ export function AssistantPage() {
     },
   };
 
-  const errorMessage = chatMutation.error
-    ? getErrorMessage(chatMutation.error)
-    : null;
+  const errorMessage = chatMutation.error ? getErrorMessage(chatMutation.error) : null;
 
   const chatPane = (
     <Paper
@@ -164,8 +163,8 @@ export function AssistantPage() {
       <Box sx={{ flex: 1, overflow: "auto", p: 2 }}>
         {messages.length === 0 ? (
           <Typography color="text.secondary" sx={{ maxWidth: 560 }}>
-            Try: &quot;What is your ticket resolution or SLA policy?&quot; or
-            &quot;What is the status of ticket #6?&quot;
+            Try: &quot;What is your ticket resolution or SLA policy?&quot; or &quot;What
+            is the status of ticket #6?&quot;
           </Typography>
         ) : (
           <Stack spacing={2}>
@@ -290,7 +289,10 @@ export function AssistantPage() {
         sx={{ display: { md: "none" } }}
         PaperProps={{ sx: { width: 300, p: 1 } }}
       >
-        <AssistantSidebar {...sidebarProps} sx={{ border: "none", maxHeight: "100%" }} />
+        <AssistantSidebar
+          {...sidebarProps}
+          sx={{ border: "none", maxHeight: "100%" }}
+        />
       </Drawer>
     </Box>
   );

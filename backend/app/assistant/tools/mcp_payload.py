@@ -5,16 +5,18 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from mcp.types import CallToolResult
 
-def extract_error_message(result) -> str:
+
+def extract_error_message(result: CallToolResult) -> str:
     for block in result.content or []:
         text = getattr(block, "text", None)
         if text:
-            return text
+            return str(text)
     return "Tool execution failed."
 
 
-def parse_tool_payload(result) -> Any:
+def parse_tool_payload(result: CallToolResult) -> Any:
     structured = getattr(result, "structuredContent", None)
     if structured is not None:
         return structured

@@ -7,7 +7,7 @@ import logging
 import os
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -26,9 +26,12 @@ class MCPTicketGateway:
         self._user_id = user_id
 
     def get_ticket_details(self, ticket_id: int) -> dict[str, Any]:
-        return self._call_tool(
-            "get_ticket_details",
-            {"ticket_id": ticket_id, "user_id": self._user_id},
+        return cast(
+            dict[str, Any],
+            self._call_tool(
+                "get_ticket_details",
+                {"ticket_id": ticket_id, "user_id": self._user_id},
+            ),
         )
 
     def search_tickets(self, query: str) -> list[dict[str, Any]]:
@@ -46,21 +49,31 @@ class MCPTicketGateway:
         *,
         confirmed: bool = False,
     ) -> dict[str, Any]:
-        return self._call_tool(
-            "create_ticket",
-            {
-                "title": title,
-                "description": description,
-                "priority": priority,
-                "user_id": self._user_id,
-                "confirmed": confirmed,
-            },
+        return cast(
+            dict[str, Any],
+            self._call_tool(
+                "create_ticket",
+                {
+                    "title": title,
+                    "description": description,
+                    "priority": priority,
+                    "user_id": self._user_id,
+                    "confirmed": confirmed,
+                },
+            ),
         )
 
     def add_ticket_comment(self, ticket_id: int, comment: str) -> dict[str, Any]:
-        return self._call_tool(
-            "add_ticket_comment",
-            {"ticket_id": ticket_id, "comment": comment, "user_id": self._user_id},
+        return cast(
+            dict[str, Any],
+            self._call_tool(
+                "add_ticket_comment",
+                {
+                    "ticket_id": ticket_id,
+                    "comment": comment,
+                    "user_id": self._user_id,
+                },
+            ),
         )
 
     def update_ticket_status(
@@ -70,14 +83,17 @@ class MCPTicketGateway:
         *,
         confirmed: bool = False,
     ) -> dict[str, Any]:
-        return self._call_tool(
-            "update_ticket_status",
-            {
-                "ticket_id": ticket_id,
-                "status": status,
-                "user_id": self._user_id,
-                "confirmed": confirmed,
-            },
+        return cast(
+            dict[str, Any],
+            self._call_tool(
+                "update_ticket_status",
+                {
+                    "ticket_id": ticket_id,
+                    "status": status,
+                    "user_id": self._user_id,
+                    "confirmed": confirmed,
+                },
+            ),
         )
 
     def update_ticket(
@@ -100,7 +116,7 @@ class MCPTicketGateway:
             arguments["description"] = description
         if priority is not None:
             arguments["priority"] = priority
-        return self._call_tool("update_ticket", arguments)
+        return cast(dict[str, Any], self._call_tool("update_ticket", arguments))
 
     def _call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
         logger.info(

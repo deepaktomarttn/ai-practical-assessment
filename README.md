@@ -1,187 +1,187 @@
 # Support Ticket Management System
 
-AI-assisted full-stack assessment project for creating, assigning, transitioning, commenting on, searching, and exporting support tickets.
+A production-style **support desk** for internal teams—plus an **AI assistant** that answers policy questions from documentation, reads live tickets safely, and helps create or update work only after explicit confirmation.
 
-> **Status:** Core implementation complete — ticket CRUD, enforced status state
-> machine, comments, search/filter, and CSV export are implemented end to end
-> with backend and frontend tests passing.
-> Engineering foundation: [docs/project-foundation.md](./docs/project-foundation.md)
+Built for the **C2 AI Engineering Assessment**: full ticket product, RAG, MCP tools, conversation memory, and agent routing in one runnable monorepo.
+
+### AI assistant in the UI
+
+**Live tickets + policy (RAG)** — status from tools, SLA from the knowledge base, and a clear refusal when asked for another customer’s data:
+
+![Assistant showing live ticket status, SLA policy from RAG, and authorization refusal](./artifacts/screenshots/assistant-rag-and-live-tickets.png)
+
+**Guided ticket creation** — collects title, description, and priority, then creates the ticket only after explicit confirmation:
+
+![Assistant create-ticket flow ending in Created ticket #1003](./artifacts/screenshots/assistant-create-ticket-confirmation.png)
+
+Open the same experience at **http://127.0.0.1:5173/assistant** after [quick start](#quick-start) (demo user **Alice Agent**, `X-User-Id: 1`).
+
+---
+
+## Explain it in 30 seconds
+
+1. **Users manage tickets** in a React app (dashboard, search, status workflow, comments, CSV export).
+2. **They open the Assistant** (`/assistant`) and ask in plain English.
+3. The backend **decides what to do**: pull answers from the **knowledge base (RAG)**, call **ticket tools (MCP)** for live data, or ask for **missing details / yes-no confirmation**.
+4. **Memory** keeps chat history in SQLite (separate from FAQs and ticket rows). **Authorization** is enforced in application code—not only in the LLM prompt.
+
+Demo user: set `X-User-Id: 1` (Alice, support agent) in the UI or in Swagger.
+
+## What you can try in the UI
+
+| You ask… | What should happen |
+|----------|---------------------|
+| *What is your ticket resolution or SLA policy?* | Answer cites retrieved policy text (RAG). |
+| *What is the status of ticket #6?* | Live lookup via tools (not the vector DB). |
+| *Create a ticket for a login issue.* | Collects details → summary → **yes** to create. |
+| *I contacted you yesterday about my refund—any update?* | Uses chat memory + fresh ticket status. |
+
+Full **12-scenario** checklist (assessment PDF): [docs/c2-ai-assistant.md#demo-scenario-checklist-assessment-pdf](./docs/c2-ai-assistant.md)
+
+---
+
+## Product features (tickets + UI)
+
+| Area | Highlights |
+|------|------------|
+| **Tickets** | CRUD, enforced status machine, comments, assignees |
+| **Discovery** | Search, filters, date range, dashboard stats & charts |
+| **Export** | CSV of tickets the current user created |
+| **Assistant** | Sidebar threads, Material UI chat, tool/source transparency |
+| **Extras** | Voice-assisted ticket form fields (browser speech API) |
+
+---
 
 ## Tech stack
 
-| Layer | Stack |
-|-------|--------|
-| Backend | Python 3.13+, FastAPI, SQLAlchemy, Alembic, SQLite, UV |
-| Frontend | React, TypeScript, Vite, Material UI, TanStack Query, Axios, React Router, React Hook Form, Zod |
-| Tooling | Ruff, Black, MyPy, Pytest, ESLint, Prettier, Pre-commit, GitHub Actions |
+| Layer | Choices |
+|-------|---------|
+| Backend | Python 3.13, FastAPI, SQLAlchemy, Alembic, SQLite, **UV** |
+| Frontend | React 19, TypeScript, Vite, MUI, TanStack Query |
+| AI | Gemini (optional), Chroma + lexical fallback, **MCP** Python SDK |
+| Quality | Ruff, Black, MyPy, Pytest · ESLint, Prettier, Vitest · **GitHub Actions** |
 
-Architecture details: [docs/architecture.md](./docs/architecture.md)
+**~168 automated tests** (backend + frontend). CI runs the same checks locally.
 
-## Prerequisites
-
-- Python 3.13+
-- [UV](https://docs.astral.sh/uv/) package manager
-- Node.js 20+ (LTS recommended)
-- npm
-- Git
-
-## Repository structure
-
-```text
-new-project/
-├── backend/          # FastAPI application (UV)
-├── frontend/         # React + Vite SPA
-├── data/             # Synthetic datasets (e.g. RAG knowledge pack)
-├── docs/             # Planning & architecture (source of truth)
-├── artifacts/        # Assessment artifacts
-├── scripts/          # Bootstrap / seed / run helpers
-├── .github/          # CI, PR & issue templates
-└── .cursor/          # Cursor rules
-```
-
-Full tree: [docs/directory-structure.md](./docs/directory-structure.md)
-
-## Synthetic RAG knowledge pack (C2 AI assistant)
-
-Fictional support policies, FAQs, and guides for **Retrieval-Augmented Generation** when building an AI support assistant on this application.
-
-| Resource | Path |
-|----------|------|
-| Knowledge pack (Markdown) | [data/support_assistant_rag_knowledge_base/](./data/support_assistant_rag_knowledge_base/) |
-| Ingestion notes | [data/support_assistant_rag_knowledge_base/README.md](./data/support_assistant_rag_knowledge_base/README.md) |
-
-Use these documents for **static** policy and how-to answers. Keep **live** tickets, comments, users, and statuses in the application database and retrieve them through authorized APIs or MCP tools—not by embedding the live database into a vector store. All content is synthetic; do not send client or company confidential data to public LLM APIs.
+---
 
 ## Quick start
 
+**Prerequisites:** Python 3.13+, [UV](https://docs.astral.sh/uv/), Node 20+ (22 in CI), npm.
+
 ```bash
 git clone <repo-url>
-cd new-project
-./scripts/bootstrap.sh
+cd ai-practical-assessment
+./scripts/run_dev.sh    # after one-time setup below
 ```
 
-### Backend
+### One-time setup
+
+**Backend**
 
 ```bash
 cd backend
 uv sync --group dev
-cp .env.example .env
-uv run alembic upgrade head            # create the SQLite schema
-uv run python ../scripts/seed_db.py    # seed 3 demo users + ~1000 synthetic tickets
-uv run uvicorn app.main:app --reload
+cp .env.example .env              # optional: GEMINI_API_KEY for live demos
+uv run alembic upgrade head
+uv run python ../scripts/seed_db.py
+uv run python scripts/ingest_rag.py
 ```
 
-- API docs: http://localhost:8000/docs
-- Health: http://localhost:8000/health
-
-> Data persists in `backend/data/tickets.db`. Re-running the seed script is
-> idempotent (users upsert by email; tickets only load when the table is empty).
-> To replace ticket data with a fresh ~1000-row synthetic set spanning ~5 years:
->
-> ```bash
-> uv run python ../scripts/seed_db.py --force
-> ```
-
-Useful UV commands:
-
-```bash
-uv sync --group dev          # install runtime + dev deps
-uv run ruff check app tests  # lint
-uv run black app tests       # format
-uv run mypy app              # typecheck
-uv run pytest                # tests
-uv run alembic upgrade head  # migrations (after models exist)
-```
-
-### Frontend
+**Frontend**
 
 ```bash
 cd frontend
 npm install
 cp .env.example .env
-npm run dev
 ```
 
-- App: http://localhost:5173
+`frontend/.env` must include:
 
-Useful npm commands:
+```env
+VITE_API_URL=http://127.0.0.1:8000/api/v1
+VITE_DEFAULT_USER_ID=1
+```
+
+### URLs (two servers)
+
+| URL | Role |
+|-----|------|
+| http://127.0.0.1:5173 | Ticket app |
+| http://127.0.0.1:5173/assistant | AI assistant |
+| http://127.0.0.1:8000/docs | REST API + **Try it out** (header `X-User-Id: 1`) |
+| http://127.0.0.1:8000/health | Health check |
+
+Reseed ~1000 synthetic tickets: `uv run python ../scripts/seed_db.py --force` (from `backend/`).
+
+**Not in git:** `backend/.env`, `frontend/.env`, `backend/data/*.db`, `backend/data/chroma/`, API keys.
+
+---
+
+## Configuration (assistant)
+
+| Variable | Purpose |
+|----------|---------|
+| `GEMINI_API_KEY` | Live LLM + embeddings (or use mock/hash offline) |
+| `ASSISTANT_LLM_MODE` | `auto` \| `mock` \| `gemini` |
+| `ASSISTANT_RAG_BACKEND` | `chroma` \| `lexical` |
+| `ASSISTANT_USE_MCP` | Ticket operations via MCP (`true` for assessment demos) |
+
+Full list: [backend/.env.example](./backend/.env.example)
+
+---
+
+## Verify quality (same as CI)
 
 ```bash
-npm run dev           # Vite dev server
-npm run lint          # ESLint
-npm run format        # Prettier write
-npm run format:check  # Prettier check
-npm run build         # production build
+cd backend && uv run ruff check app tests && uv run black --check app tests \
+  && uv run mypy app && uv run pytest
+
+cd frontend && npm ci && npm run lint && npm test && npm run format:check && npm run build
 ```
 
-### Both servers
+Assistant-focused tests:
 
 ```bash
-./scripts/run_dev.sh
+cd backend && uv run pytest tests/integration/test_assistant_*.py \
+  tests/unit/test_rag_retriever.py tests/unit/test_ticket_access.py
 ```
 
-## Environment variables
+---
 
-### Backend (`backend/.env`)
+## Repository layout
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `DATABASE_URL` | SQLAlchemy URL | `sqlite:///./data/tickets.db` |
-| `CORS_ORIGINS` | Allowed origins (CSV) | `http://localhost:5173` |
-| `APP_NAME` | OpenAPI title | `Support Ticket API` |
-| `APP_ENV` | `development` \| `production` \| `test` | `development` |
-| `LOG_LEVEL` | Logging level | `INFO` |
-| `API_V1_PREFIX` | API mount prefix | `/api/v1` |
-
-### Frontend (`frontend/.env`)
-
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `VITE_API_URL` | Backend API base | `http://localhost:8000/api/v1` |
-| `VITE_DEFAULT_USER_ID` | Demo user for `X-User-Id` | `1` |
-
-Root `.env.example` points at the package-specific examples.
-
-## Development workflow
-
-1. Create a branch: `cursor/<short-description>`
-2. Install hooks once: `cd backend && uv run pre-commit install` (from repo root: `uv run --directory backend pre-commit install`)
-3. Implement behind thin API / service layers — see Cursor rules under `.cursor/rules/`
-4. Run lint, types, and tests before opening a PR
-5. Open a PR using the template in `.github/PULL_REQUEST_TEMPLATE.md`
-
-Git conventions: [docs/git-workflow.md](./docs/git-workflow.md)
-
-## Tests
-
-```bash
-# Backend — unit + integration (state machine, CRUD, comments, search, export)
-cd backend && uv run pytest
-
-# Frontend — Vitest component/unit tests, then lint + production build
-cd frontend && npm test && npm run lint && npm run build
+```text
+backend/     FastAPI, assistant, MCP, migrations
+frontend/    React SPA + assistant UI
+data/        Synthetic RAG knowledge pack (Markdown)
+docs/        API contract, C2 runbook, architecture
+scripts/     seed_db.py, run_dev.sh, bootstrap.sh
+artifacts/   Prompt-history placeholders (exports gitignored)
 ```
 
-## Documentation
+---
 
-| Resource | Path |
-|----------|------|
-| Docs index | [docs/README.md](./docs/README.md) |
-| Implementation plan | [docs/implementation-plan.md](./docs/implementation-plan.md) |
-| API contract | [docs/api-contract.md](./docs/api-contract.md) |
+## Documentation map
+
+| For… | Read |
+|------|------|
+| Running demos & C2 scenarios | [docs/c2-ai-assistant.md](./docs/c2-ai-assistant.md) |
+| REST API details | [docs/api-contract.md](./docs/api-contract.md) |
 | Acceptance criteria | [docs/acceptance-criteria.md](./docs/acceptance-criteria.md) |
-| RAG knowledge pack | [data/support_assistant_rag_knowledge_base/README.md](./data/support_assistant_rag_knowledge_base/README.md) |
-| **C2 AI assistant** (feature branch) | [docs/c2-ai-assistant.md](./docs/c2-ai-assistant.md) |
+| Push / submission notes | [docs/submission-and-github.md](./docs/submission-and-github.md) |
+| Design reflection | [docs/reflection.md](./docs/reflection.md) |
 
-## Known limitations (assessment scope)
+---
 
-- No authentication in core; the active user is supplied via the `X-User-Id`
-  header (defaulted in the frontend). Impersonation is possible by design and
-  documented as accepted risk.
-- SQLite is used for local development; single-writer concurrency limits apply.
-- API timestamps are serialized without an explicit UTC offset (naive ISO 8601)
-  because SQLite stores naive datetimes; values are UTC by convention.
-- CSV export returns the caller's own tickets (`created_by = X-User-Id`) and does
-  not include a comments column (one row per ticket), per the API contract.
+## Scope & limitations
 
-See [docs/security.md](./docs/security.md).
+- **Identity:** `X-User-Id` header (no login screen)—documented for assessment use. See [docs/security.md](./docs/security.md).
+- **Database:** SQLite locally; live ticket data never embedded into RAG.
+- **CI vs demo:** Tests use mock LLM and lexical RAG for speed; demos benefit from Gemini + Chroma + MCP.
+
+---
+
+## Development
+
+1. Branch from `main` · 2. `uv run pre-commit install` in `backend/` · 3. [.cursor/rules/](./.cursor/rules/) · 4. [docs/git-workflow.md](./docs/git-workflow.md)

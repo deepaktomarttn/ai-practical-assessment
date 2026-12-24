@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
+from typing import Any, cast
 
 import chromadb
+from chromadb.api import ClientAPI
+from chromadb.api.models.Collection import Collection
 from chromadb.config import Settings as ChromaSettings
 
 from app.assistant.rag.chunking import KnowledgeChunk, load_knowledge_chunks
 from app.assistant.rag.embeddings import EmbeddingProvider, build_embedding_provider
 from app.assistant.rag.retriever import RetrievalResult
-from app.core.config import settings
 from app.core.paths import CHROMA_PERSIST_DIR, RAG_KNOWLEDGE_BASE_DIR
 
 logger = logging.getLogger(__name__)
@@ -24,8 +27,8 @@ class ChromaKnowledgeRetriever:
     def __init__(
         self,
         *,
-        client: chromadb.ClientAPI,
-        collection: chromadb.Collection,
+        client: ClientAPI,
+        collection: Collection,
         embedder: EmbeddingProvider,
     ) -> None:
         self._client = client
@@ -36,7 +39,7 @@ class ChromaKnowledgeRetriever:
     @classmethod
     def from_persist_dir(
         cls,
-        persist_dir=CHROMA_PERSIST_DIR,
+        persist_dir: Path = CHROMA_PERSIST_DIR,
         embedder: EmbeddingProvider | None = None,
     ) -> ChromaKnowledgeRetriever:
         persist_dir.mkdir(parents=True, exist_ok=True)
@@ -54,7 +57,7 @@ class ChromaKnowledgeRetriever:
             embedder=embedder or build_embedding_provider(),
         )
 
-    def ingest_knowledge_dir(self, knowledge_dir=RAG_KNOWLEDGE_BASE_DIR) -> int:
+    def ingest_knowledge_dir(self, knowledge_dir: Path = RAG_KNOWLEDGE_BASE_DIR) -> int:
         chunks = load_knowledge_chunks(knowledge_dir)
         if not chunks:
             return 0
@@ -84,14 +87,14 @@ class ChromaKnowledgeRetriever:
             )
 
         try:
-            self._collection.delete(where={"source": {"$ne": ""}})
+            self._collection.delete(where=cast(Any, {"source": {"$ne": ""}}))
         except Exception:
             logger.debug("Chroma collection delete skipped (empty or unsupported)")
 
         self._collection.upsert(
             ids=[chunk.chunk_id for chunk in chunks],
             documents=[self._document_text(chunk) for chunk in chunks],
-            embeddings=embeddings,
+            embeddings=cast(Any, embeddings),
             metadatas=[
                 {
                     "source_file": chunk.source_file,
@@ -109,18 +112,31 @@ class ChromaKnowledgeRetriever:
 
         query_embedding = self._embedder.embed_query(query)
         results = self._collection.query(
-            query_embeddings=[query_embedding],
+            query_embeddings=cast(Any, [query_embedding]),
             n_results=min(top_k, max(self._collection.count(), 1)),
         )
 
-        retrieved: list[RetrievalResult] = []
-        ids = results.get("ids", [[]])[0]
-        distances = results.get("distances", [[]])[0]
-        metadatas = results.get("metadatas", [[]])[0]
-        documents = results.get("documents", [[]])[0]
+        ids_rows = results.get("ids")
+        if not ids_rows or not ids_rows[0]:
+            return []
 
+        ids = ids_rows[0]
+        distance_rows = results.get("distances") or [[]]
+        distances = distance_rows[0] if distance_rows else []
+        metadata_rows = results.get("metadatas") or [[]]
+        metadatas = metadata_rows[0] if metadata_rows else []
+        document_rows = results.get("documents") or [[]]
+        documents = document_rows[0] if document_rows else []
+
+        retrieved: list[RetrievalResult] = []
         for index, chunk_id in enumerate(ids):
-            chunk = self._chunk_from_result(chunk_id, metadatas[index], documents[index])
+            metadata = (
+                dict(metadatas[index])
+                if index < len(metadatas) and metadatas[index] is not None
+                else {}
+            )
+            document = documents[index] if index < len(documents) else ""
+            chunk = self._chunk_from_result(chunk_id, metadata, document)
             distance = distances[index] if index < len(distances) else 1.0
             score = max(0.0, 1.0 - float(distance))
             retrieved.append(RetrievalResult(chunk=chunk, score=score))
@@ -131,7 +147,9 @@ class ChromaKnowledgeRetriever:
         )
         return retrieved
 
-    def _chunk_from_result(self, chunk_id: str, metadata: dict, document: str) -> KnowledgeChunk:
+    def _chunk_from_result(
+        self, chunk_id: str, metadata: dict[str, Any], document: str
+    ) -> KnowledgeChunk:
         if chunk_id in self._chunks_by_id:
             return self._chunks_by_id[chunk_id]
         return KnowledgeChunk(

@@ -152,8 +152,16 @@ export function TicketCharts({ stats, loading = false }: TicketChartsProps) {
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid stroke={CHART_GRID} strokeDasharray="3 3" />
-                  <XAxis dataKey="priority" stroke={CHART_AXIS} tick={{ fill: CHART_AXIS }} />
-                  <YAxis allowDecimals={false} stroke={CHART_AXIS} tick={{ fill: CHART_AXIS }} />
+                  <XAxis
+                    dataKey="priority"
+                    stroke={CHART_AXIS}
+                    tick={{ fill: CHART_AXIS }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    stroke={CHART_AXIS}
+                    tick={{ fill: CHART_AXIS }}
+                  />
                   <Tooltip />
                   <Legend />
                   {TICKET_STATUSES.map((status) => (
@@ -193,7 +201,11 @@ export function TicketCharts({ stats, loading = false }: TicketChartsProps) {
                     stroke={CHART_AXIS}
                     tick={{ fill: CHART_AXIS }}
                   />
-                  <YAxis allowDecimals={false} stroke={CHART_AXIS} tick={{ fill: CHART_AXIS }} />
+                  <YAxis
+                    allowDecimals={false}
+                    stroke={CHART_AXIS}
+                    tick={{ fill: CHART_AXIS }}
+                  />
                   <Tooltip />
                   <Legend />
                   {TICKET_STATUSES.map((status) => (
@@ -232,7 +244,11 @@ export function TicketCharts({ stats, loading = false }: TicketChartsProps) {
                     stroke={CHART_AXIS}
                     tick={{ fill: CHART_AXIS }}
                   />
-                  <YAxis allowDecimals={false} stroke={CHART_AXIS} tick={{ fill: CHART_AXIS }} />
+                  <YAxis
+                    allowDecimals={false}
+                    stroke={CHART_AXIS}
+                    tick={{ fill: CHART_AXIS }}
+                  />
                   <Tooltip />
                   <Legend />
                   <Line

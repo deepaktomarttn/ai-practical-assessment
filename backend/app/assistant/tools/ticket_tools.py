@@ -24,7 +24,6 @@ from app.schemas.ticket import (
     TicketFilters,
     TicketRead,
     TicketStatus,
-    TicketStatusUpdate,
     TicketUpdate,
 )
 from app.services.comment_service import CommentService
@@ -122,7 +121,9 @@ class TicketTools:
         visible: list[dict[str, Any]] = []
         for ticket in items:
             if user_can_view_ticket(user, ticket):
-                visible.append(TicketRead.model_validate(ticket).model_dump(mode="json"))
+                visible.append(
+                    TicketRead.model_validate(ticket).model_dump(mode="json")
+                )
         return visible
 
     def create_ticket(

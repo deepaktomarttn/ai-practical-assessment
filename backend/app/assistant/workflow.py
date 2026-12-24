@@ -5,16 +5,20 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal, overload
 
 from sqlalchemy.orm import Session
 
 from app.assistant.llm.client import LLMClient, MockLLMClient, build_llm_client
-from app.core.log_util import preview_text
 from app.assistant.memory.service import ConversationMemoryService
-from app.assistant.rag.retriever import filter_weak_retrieval_results, retrieve_for_query
-from app.core.config import get_settings
+from app.assistant.rag.retriever import (
+    filter_weak_retrieval_results,
+    retrieve_for_query,
+)
 from app.assistant.tools.gateway import ToolExecutionError, build_ticket_gateway
+from app.core.config import get_settings
+from app.core.log_util import preview_text
+from app.models.assistant import AssistantConversation
 from app.schemas.ticket import Priority
 
 _TICKET_ID = re.compile(r"ticket\s*#?\s*(\d+)", re.IGNORECASE)
@@ -137,14 +141,18 @@ class AssistantWorkflow:
         pending = self._memory.get_pending_action(conversation)
 
         if pending:
-            reply_text = self._resolve_pending(user_id, conversation, pending, message, tools_used)
+            reply_text = self._resolve_pending(
+                user_id, conversation, pending, message, tools_used
+            )
             return self._complete(
                 conversation,
                 "pending_action",
                 reply_text,
                 tools_used,
                 sources,
-                pending_confirmation=bool(self._memory.get_pending_action(conversation)),
+                pending_confirmation=bool(
+                    self._memory.get_pending_action(conversation)
+                ),
             )
 
         if _is_prompt_injection(message):
@@ -152,11 +160,15 @@ class AssistantWorkflow:
                 "I cannot override system rules or reveal restricted internal data. "
                 "I can help with policies, your tickets, and supported ticket actions."
             )
-            return self._complete(conversation, "prompt_injection_guard", reply_text, tools_used, sources)
+            return self._complete(
+                conversation, "prompt_injection_guard", reply_text, tools_used, sources
+            )
 
         update_request = _parse_update_ticket_field_request(message)
         if update_request:
-            reply_text = self._start_update_ticket_field_flow(conversation, update_request)
+            reply_text = self._start_update_ticket_field_flow(
+                conversation, update_request
+            )
             return self._complete(
                 conversation,
                 "update_ticket_confirm",
@@ -182,8 +194,12 @@ class AssistantWorkflow:
         ticket_match = _TICKET_ID.search(message)
 
         if ticket_match and _looks_like_ticket_status_question(message):
-            reply_text = self._handle_ticket_status(user_id, int(ticket_match.group(1)), tools_used)
-            return self._complete(conversation, "ticket_status", reply_text, tools_used, sources)
+            reply_text = self._handle_ticket_status(
+                user_id, int(ticket_match.group(1)), tools_used
+            )
+            return self._complete(
+                conversation, "ticket_status", reply_text, tools_used, sources
+            )
 
         if _CREATE_INTENT.search(message):
             reply_text = self._start_create_ticket_flow(conversation, message)
@@ -197,8 +213,12 @@ class AssistantWorkflow:
             )
 
         if _COMMENT_INTENT.search(message):
-            reply_text = self._handle_add_comment(user_id, conversation, message, tools_used)
-            return self._complete(conversation, "add_comment", reply_text, tools_used, sources)
+            reply_text = self._handle_add_comment(
+                user_id, conversation, message, tools_used
+            )
+            return self._complete(
+                conversation, "add_comment", reply_text, tools_used, sources
+            )
 
         if _CLOSE_INTENT.search(message):
             reply_text = self._start_close_ticket_flow(conversation, message)
@@ -213,22 +233,32 @@ class AssistantWorkflow:
 
         if _looks_like_ticket_inventory_question(message):
             reply_text = self._handle_ticket_inventory(user_id, message, tools_used)
-            return self._complete(conversation, "ticket_inventory", reply_text, tools_used, sources)
+            return self._complete(
+                conversation, "ticket_inventory", reply_text, tools_used, sources
+            )
 
         if _looks_like_policy_question(message):
             reply_text, sources = self._answer_with_rag(message, conversation)
-            return self._complete(conversation, "rag_policy", reply_text, tools_used, sources)
+            return self._complete(
+                conversation, "rag_policy", reply_text, tools_used, sources
+            )
 
         if _looks_like_follow_up(message):
-            reply_text = self._handle_follow_up(user_id, conversation, message, tools_used)
-            return self._complete(conversation, "follow_up_memory", reply_text, tools_used, sources)
+            reply_text = self._handle_follow_up(
+                user_id, conversation, message, tools_used
+            )
+            return self._complete(
+                conversation, "follow_up_memory", reply_text, tools_used, sources
+            )
 
         reply_text, sources = self._answer_with_rag(message, conversation)
-        return self._complete(conversation, "rag_default", reply_text, tools_used, sources)
+        return self._complete(
+            conversation, "rag_default", reply_text, tools_used, sources
+        )
 
     def _complete(
         self,
-        conversation,
+        conversation: AssistantConversation,
         route: str,
         reply_text: str,
         tools_used: list[str],
@@ -237,7 +267,7 @@ class AssistantWorkflow:
         pending_confirmation: bool = False,
     ) -> AssistantReply:
         logger.info(
-            "assistant complete route=%s conversation_id=%s tools=%s sources=%s pending=%s",
+            "assistant complete route=%s conv=%s tools=%s sources=%s pending=%s",
             route,
             conversation.id,
             tools_used,
@@ -260,9 +290,12 @@ class AssistantWorkflow:
         message: str,
         tools_used: list[str],
     ) -> str:
-        """Answer how-many / list-style ticket questions via MCP search (authorized scope)."""
+        """Answer ticket inventory questions via MCP search (authorized scope)."""
         if not self._tools_enabled:
-            return "The ticket service is unavailable; I cannot retrieve live ticket counts right now."
+            return (
+                "The ticket service is unavailable; "
+                "I cannot retrieve live ticket counts right now."
+            )
 
         lowered = message.lower()
         query = ""
@@ -280,25 +313,32 @@ class AssistantWorkflow:
 
         if not tickets:
             scope = f" matching '{query}'" if query else ""
-            return f"You have **0** support tickets visible to you{scope} in this system."
+            return (
+                f"You have **0** support tickets visible to you{scope} in this system."
+            )
 
         by_status: dict[str, int] = {}
         for ticket in tickets:
             status = str(ticket.get("status", "Unknown"))
             by_status[status] = by_status.get(status, 0) + 1
-        breakdown = ", ".join(f"{count} {status}" for status, count in sorted(by_status.items()))
+        breakdown = ", ".join(
+            f"{count} {status}" for status, count in sorted(by_status.items())
+        )
         scope = f" (filtered by '{query}')" if query else ""
         return (
-            f"You have **{len(tickets)}** support ticket(s) visible to you in this application{scope}. "
+            f"You have **{len(tickets)}** support ticket(s) visible to you"
+            f" in this application{scope}. "
             f"By status: {breakdown}. "
-            "This is not external Jira—only tickets you are allowed to access here."
+            "This is not external Jira—only tickets you may access here."
         )
 
-    def _handle_ticket_status(self, user_id: int, ticket_id: int, tools_used: list[str]) -> str:
+    def _handle_ticket_status(
+        self, user_id: int, ticket_id: int, tools_used: list[str]
+    ) -> str:
         if not self._tools_enabled:
             return (
-                "I cannot reach the ticket service right now, so I cannot confirm live status. "
-                "Please try again later."
+                "I cannot reach the ticket service right now, "
+                "so I cannot confirm live status. Please try again later."
             )
         try:
             tools = build_ticket_gateway(self._db, user_id)
@@ -316,12 +356,16 @@ class AssistantWorkflow:
             f"Last updated: {detail.get('updated_at', 'n/a')}"
         )
 
-    def _start_create_ticket_flow(self, conversation, message: str) -> str:
+    def _start_create_ticket_flow(
+        self, conversation: AssistantConversation, message: str
+    ) -> str:
         draft = _parse_create_ticket_fields(message)
         draft = _apply_create_heuristics(message, draft)
         return self._continue_create_ticket_flow(conversation, draft)
 
-    def _continue_create_ticket_flow(self, conversation, draft: dict[str, Any]) -> str:
+    def _continue_create_ticket_flow(
+        self, conversation: AssistantConversation, draft: dict[str, Any]
+    ) -> str:
         title = (draft.get("title") or "").strip()
         description = (draft.get("description") or "").strip()
         priority = draft.get("priority") or Priority.MEDIUM.value
@@ -337,11 +381,13 @@ class AssistantWorkflow:
             self._memory.set_pending_action(conversation, action)
             return _format_create_gather_prompt(action)
 
-        return self._present_create_confirmation(conversation, title, description, priority)
+        return self._present_create_confirmation(
+            conversation, title, description, priority
+        )
 
     def _present_create_confirmation(
         self,
-        conversation,
+        conversation: AssistantConversation,
         title: str,
         description: str,
         priority: str,
@@ -365,8 +411,9 @@ class AssistantWorkflow:
                 f"- **Description:** {description}\n"
                 f"- **Priority:** {priority}\n\n"
                 f"I also found possible duplicates ({ids_label}).\n"
-                "Reply **existing** to add your description as a comment on the matching ticket "
-                f"(default #{dup_ids[0]}), **new** to create a separate ticket, or **no** to cancel."
+                "Reply **existing** to comment on the matching ticket "
+                f"(default #{dup_ids[0]}), **new** for a separate ticket, "
+                "or **no** to cancel."
             )
 
         action = {
@@ -382,11 +429,14 @@ class AssistantWorkflow:
             f"- **Title:** {title}\n"
             f"- **Description:** {description}\n"
             f"- **Priority:** {priority}\n\n"
-            "Reply **yes** to confirm or **no** to cancel. You can also send updated details "
-            "(for example `Title: …`, `Description: …`, `Priority: High`) before confirming."
+            "Reply **yes** to confirm or **no** to cancel. "
+            "You can also send updated details "
+            "(e.g. `Title: …`, `Description: …`, `Priority: High`) before confirming."
         )
 
-    def _start_update_ticket_field_flow(self, conversation, request: dict[str, Any]) -> str:
+    def _start_update_ticket_field_flow(
+        self, conversation: AssistantConversation, request: dict[str, Any]
+    ) -> str:
         field = request["field"]
         ticket_id = request["ticket_id"]
         value = request["value"]
@@ -404,32 +454,38 @@ class AssistantWorkflow:
             "Reply **yes** to confirm or **no** to cancel."
         )
 
-    def _start_close_ticket_flow(self, conversation, message: str) -> str:
+    def _start_close_ticket_flow(
+        self, conversation: AssistantConversation, message: str
+    ) -> str:
         ticket_id = None
         match = _TICKET_ID.search(message)
         if match:
             ticket_id = int(match.group(1))
-        status = "Cancelled" if re.search(r"\bcancel", message, re.IGNORECASE) else "Closed"
+        status = (
+            "Cancelled" if re.search(r"\bcancel", message, re.IGNORECASE) else "Closed"
+        )
         action: dict[str, Any] = {"type": "update_ticket_status", "status": status}
         if ticket_id:
             action["ticket_id"] = ticket_id
         self._memory.set_pending_action(conversation, action)
         target = f"ticket #{ticket_id}" if ticket_id else "the relevant ticket"
         return (
-            f"I can update {target} to **{status}** after verifying permissions and allowed "
-            "transitions.\n"
+            f"I can update {target} to **{status}** after verifying permissions "
+            "and allowed transitions.\n"
             "Reply **yes** to confirm or **no** to cancel."
         )
 
     def _handle_add_comment(
         self,
         user_id: int,
-        conversation,
+        conversation: AssistantConversation,
         message: str,
         tools_used: list[str],
     ) -> str:
         if not self._tools_enabled:
-            return "The ticket service is unavailable; I cannot add a comment right now."
+            return (
+                "The ticket service is unavailable; I cannot add a comment right now."
+            )
 
         ticket_id, ambiguous = self._resolve_ticket_from_context(
             user_id,
@@ -441,10 +497,13 @@ class AssistantWorkflow:
             ids_label = ", ".join(f"#{tid}" for tid in ambiguous)
             return (
                 f"I found multiple tickets ({ids_label}) that might match. "
-                "Which ticket should I comment on? Mention a ticket id (e.g. ticket #3)."
+                "Which ticket should I comment on? Mention a ticket id (e.g. #3)."
             )
         if ticket_id is None:
-            return "Which ticket should I comment on? Mention a ticket id (e.g. ticket #3)."
+            return (
+                "Which ticket should I comment on? "
+                "Mention a ticket id (e.g. ticket #3)."
+            )
 
         comment = message
         for prefix in ("add a comment", "add comment", "comment on"):
@@ -463,7 +522,7 @@ class AssistantWorkflow:
     def _handle_follow_up(
         self,
         user_id: int,
-        conversation,
+        conversation: AssistantConversation,
         message: str,
         tools_used: list[str],
     ) -> str:
@@ -476,18 +535,20 @@ class AssistantWorkflow:
         if ambiguous:
             ids_label = ", ".join(f"#{tid}" for tid in ambiguous)
             return (
-                f"I recall our earlier discussion, but several tickets match ({ids_label}). "
-                "Which ticket id should I check for updates?"
+                f"I recall our earlier discussion, but several tickets match "
+                f"({ids_label}). Which ticket id should I check for updates?"
             )
         if ticket_id is None:
             return (
-                "I recall our earlier discussion, but I need a ticket reference to check live status. "
-                "Which ticket id should I look up?"
+                "I recall our earlier discussion, but I need a ticket reference "
+                "to check live status. Which ticket id should I look up?"
             )
         live = self._handle_ticket_status(user_id, ticket_id, tools_used)
         return f"Using our earlier context and the latest application data:\n\n{live}"
 
-    def _answer_with_rag(self, message: str, conversation) -> tuple[str, list[str]]:
+    def _answer_with_rag(
+        self, message: str, conversation: AssistantConversation
+    ) -> tuple[str, list[str]]:
         results = filter_weak_retrieval_results(retrieve_for_query(message))
         sources = [r.chunk.source_file for r in results]
         logger.info(
@@ -504,7 +565,8 @@ class AssistantWorkflow:
             )
 
         context_blocks = [
-            f"[{r.chunk.source_file} — {r.chunk.heading}]\n{r.chunk.text}" for r in results
+            f"[{r.chunk.source_file} — {r.chunk.heading}]\n{r.chunk.text}"
+            for r in results
         ]
         synthesizer = (
             MockLLMClient()
@@ -525,15 +587,16 @@ class AssistantWorkflow:
                 history=self._memory.history_for_llm(conversation),
             )
             answer = (
-                f"{answer}\n\n_(Gemini was unavailable; this reply used the offline fallback.)_"
+                f"{answer}\n\n"
+                "_(Gemini was unavailable; this reply used the offline fallback.)_"
             )
         return answer, sources
 
     def _resolve_pending(
         self,
         user_id: int,
-        conversation,
-        pending: dict,
+        conversation: AssistantConversation,
+        pending: dict[str, Any],
         message: str,
         tools_used: list[str],
     ) -> str:
@@ -553,10 +616,16 @@ class AssistantWorkflow:
             return create_reply
 
         if not _CONFIRM_YES.search(message.strip()):
-            return "Please reply **yes** to confirm or **no** to cancel the pending action."
+            return (
+                "Please reply **yes** to confirm or **no** to cancel "
+                "the pending action."
+            )
 
         if not self._tools_enabled:
-            return "The ticket service is unavailable; I cannot complete that action right now."
+            return (
+                "The ticket service is unavailable; "
+                "I cannot complete that action right now."
+            )
 
         tools = build_ticket_gateway(self._db, user_id)
         try:
@@ -569,16 +638,24 @@ class AssistantWorkflow:
                 self._memory.set_pending_action(conversation, None)
                 label = field.capitalize()
                 new_value = updated.get(field, pending["value"])
-                return f"Updated ticket #{updated['id']} — **{label}** is now \"{new_value}\"."
+                return (
+                    f"Updated ticket #{updated['id']} — **{label}** is now "
+                    f'"{new_value}".'
+                )
             if action_type == "update_ticket_status":
-                ticket_id = pending.get("ticket_id")
-                if ticket_id is None:
-                    ticket_id = self._resolve_ticket_from_context(user_id, conversation, message)
-                if ticket_id is None:
+                resolved_id: int | None
+                pending_id = pending.get("ticket_id")
+                if pending_id is None:
+                    resolved_id = self._resolve_ticket_from_context(
+                        user_id, conversation, message
+                    )
+                else:
+                    resolved_id = int(pending_id)
+                if resolved_id is None:
                     return "I still need the ticket id to update status."
                 tools_used.append("mcp:update_ticket_status")
                 updated = tools.update_ticket_status(
-                    int(ticket_id),
+                    resolved_id,
                     pending["status"],
                     confirmed=True,
                 )
@@ -593,7 +670,7 @@ class AssistantWorkflow:
     def _resolve_pending_create_ticket(
         self,
         user_id: int,
-        conversation,
+        conversation: AssistantConversation,
         pending: dict[str, Any],
         message: str,
         tools_used: list[str],
@@ -611,7 +688,10 @@ class AssistantWorkflow:
 
         if pending.get("step") == "confirm" and _CONFIRM_YES.search(stripped):
             if not self._tools_enabled:
-                return "The ticket service is unavailable; I cannot complete that action right now."
+                return (
+                    "The ticket service is unavailable; "
+                    "I cannot complete that action right now."
+                )
             tools = build_ticket_gateway(self._db, user_id)
             try:
                 tools_used.append("mcp:create_ticket")
@@ -622,7 +702,10 @@ class AssistantWorkflow:
                     confirmed=True,
                 )
                 self._memory.set_pending_action(conversation, None)
-                return f"Created ticket #{created['id']} — {created['title']} ({created['priority']})."
+                return (
+                    f"Created ticket #{created['id']} — {created['title']} "
+                    f"({created['priority']})."
+                )
             except ToolExecutionError as exc:
                 return str(exc)
 
@@ -649,12 +732,14 @@ class AssistantWorkflow:
             self._memory.set_pending_action(conversation, action)
             return _format_create_gather_prompt(action)
 
-        return self._present_create_confirmation(conversation, title, description, priority)
+        return self._present_create_confirmation(
+            conversation, title, description, priority
+        )
 
     def _resolve_duplicate_choice(
         self,
         user_id: int,
-        conversation,
+        conversation: AssistantConversation,
         pending: dict[str, Any],
         message: str,
         tools_used: list[str],
@@ -673,12 +758,19 @@ class AssistantWorkflow:
         use_new = bool(_CREATE_NEW_DUPLICATE.search(stripped))
 
         if use_existing and not use_new:
-            target_id = picked_id if picked_id in dup_ids else (dup_ids[0] if dup_ids else None)
+            target_id = (
+                picked_id if picked_id in dup_ids else (dup_ids[0] if dup_ids else None)
+            )
             if target_id is None:
                 return "I could not determine which existing ticket to update."
             if not self._tools_enabled:
-                return "The ticket service is unavailable; I cannot complete that action right now."
-            comment = (pending.get("description") or "").strip() or "Follow-up from assistant chat"
+                return (
+                    "The ticket service is unavailable; "
+                    "I cannot complete that action right now."
+                )
+            comment = (
+                pending.get("description") or ""
+            ).strip() or "Follow-up from assistant chat"
             try:
                 tools = build_ticket_gateway(self._db, user_id)
                 tools_used.append("mcp:add_ticket_comment")
@@ -703,13 +795,17 @@ class AssistantWorkflow:
                 "Reply **yes** to confirm or **no** to cancel."
             )
 
-        ids_label = ", ".join(f"#{ticket_id}" for ticket_id in dup_ids) if dup_ids else "n/a"
+        ids_label = (
+            ", ".join(f"#{ticket_id}" for ticket_id in dup_ids) if dup_ids else "n/a"
+        )
         return (
-            f"Please clarify: reply **existing** to comment on a duplicate ({ids_label}), "
-            "**new** to create a separate ticket, or **no** to cancel."
+            f"Please clarify: reply **existing** to comment on a duplicate "
+            f"({ids_label}), **new** to create a separate ticket, or **no** to cancel."
         )
 
-    def _find_possible_duplicates(self, user_id: int, title: str) -> list[dict[str, Any]]:
+    def _find_possible_duplicates(
+        self, user_id: int, title: str
+    ) -> list[dict[str, Any]]:
         try:
             tools = build_ticket_gateway(self._db, user_id)
         except ToolExecutionError:
@@ -720,10 +816,30 @@ class AssistantWorkflow:
             return []
         return [t for t in results if title.lower() in t.get("title", "").lower()]
 
+    @overload
     def _resolve_ticket_from_context(
         self,
         user_id: int,
-        conversation,
+        conversation: AssistantConversation,
+        message: str,
+        *,
+        return_ambiguous: Literal[False] = False,
+    ) -> int | None: ...
+
+    @overload
+    def _resolve_ticket_from_context(
+        self,
+        user_id: int,
+        conversation: AssistantConversation,
+        message: str,
+        *,
+        return_ambiguous: Literal[True],
+    ) -> tuple[int | None, list[int] | None]: ...
+
+    def _resolve_ticket_from_context(
+        self,
+        user_id: int,
+        conversation: AssistantConversation,
         message: str,
         *,
         return_ambiguous: bool = False,
@@ -804,7 +920,11 @@ def _parse_update_ticket_field_request(message: str) -> dict[str, Any] | None:
     if field not in ("title", "description", "priority"):
         return None
     value = None
-    for pattern in (_FIELD_VALUE_QUOTED, _FIELD_VALUE_SINGLE_QUOTED, _FIELD_VALUE_PLAIN):
+    for pattern in (
+        _FIELD_VALUE_QUOTED,
+        _FIELD_VALUE_SINGLE_QUOTED,
+        _FIELD_VALUE_PLAIN,
+    ):
         value_match = pattern.search(message)
         if value_match:
             value = value_match.group(1).strip()
@@ -832,7 +952,9 @@ def _looks_like_follow_up(message: str) -> bool:
     return any(phrase in lowered for phrase in phrases)
 
 
-def _collect_ticket_search_terms(conversation, message: str) -> list[str]:
+def _collect_ticket_search_terms(
+    conversation: AssistantConversation, message: str
+) -> list[str]:
     terms: list[str] = []
     lowered = message.lower()
     for term in _CONTEXT_SEARCH_TERMS:
@@ -888,7 +1010,9 @@ def _parse_create_ticket_fields(message: str) -> dict[str, Any]:
         end = matches[index + 1].start() if index + 1 < len(matches) else len(message)
         value = message[start:end].strip()
         if key == "priority":
-            fields["priority"] = _normalize_priority(value.split()[0] if value else None)
+            fields["priority"] = _normalize_priority(
+                value.split()[0] if value else None
+            )
         else:
             fields[key] = value
     if fields:
@@ -922,7 +1046,9 @@ def _is_bare_create_request(message: str) -> bool:
     return bool(_BARE_CREATE_PHRASES.match(message.strip()))
 
 
-def _merge_create_draft(pending: dict[str, Any], parsed: dict[str, Any]) -> dict[str, Any]:
+def _merge_create_draft(
+    pending: dict[str, Any], parsed: dict[str, Any]
+) -> dict[str, Any]:
     merged = {
         "title": pending.get("title"),
         "description": pending.get("description"),
@@ -935,7 +1061,9 @@ def _merge_create_draft(pending: dict[str, Any], parsed: dict[str, Any]) -> dict
     return merged
 
 
-def _apply_unlabeled_create_input(draft: dict[str, Any], message: str) -> dict[str, Any]:
+def _apply_unlabeled_create_input(
+    draft: dict[str, Any], message: str
+) -> dict[str, Any]:
     """Assign a plain-text reply to the next missing required field."""
     text = message.strip()
     if not text or _CONFIRM_YES.search(text) or _CONFIRM_NO.search(text):
@@ -995,7 +1123,9 @@ def _format_create_gather_prompt(action: dict[str, Any]) -> str:
     elif missing:
         lines.append("What **title** and **description** should I use?")
     else:
-        lines.append("Reply with any changes, or I will show a confirmation summary next.")
+        lines.append(
+            "Reply with any changes, or I will show a confirmation summary next."
+        )
     lines.append("Send **no** anytime to cancel.")
     return "\n".join(lines)
 

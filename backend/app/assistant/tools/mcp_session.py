@@ -46,7 +46,9 @@ class PersistentMCPSessionManager:
                 return
             self._stop.clear()
             self._ready.clear()
-            self._thread = threading.Thread(target=self._run_thread, name="mcp-stdio", daemon=True)
+            self._thread = threading.Thread(
+                target=self._run_thread, name="mcp-stdio", daemon=True
+            )
             self._thread.start()
         if not self._ready.wait(timeout=60):
             raise RuntimeError("Timed out waiting for MCP server to initialize")

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -14,7 +15,7 @@ from app.models import AssistantConversation, AssistantMessage
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class ConversationMemoryService:
@@ -34,7 +35,9 @@ class ConversationMemoryService:
         self._db.refresh(conversation)
         return conversation
 
-    def list_conversations(self, user_id: int, *, limit: int = 50) -> list[AssistantConversation]:
+    def list_conversations(
+        self, user_id: int, *, limit: int = 50
+    ) -> list[AssistantConversation]:
         """List recent threads without eager-loading every message (sidebar titles)."""
         stmt = (
             select(AssistantConversation)
@@ -65,7 +68,9 @@ class ConversationMemoryService:
             .limit(1)
         )
 
-    def get_conversation(self, conversation_id: str, user_id: int) -> AssistantConversation:
+    def get_conversation(
+        self, conversation_id: str, user_id: int
+    ) -> AssistantConversation:
         conversation = self._db.scalar(
             select(AssistantConversation)
             .options(selectinload(AssistantConversation.messages))
@@ -98,20 +103,37 @@ class ConversationMemoryService:
         self._maybe_summarize(conversation)
         return message
 
-    def history_for_llm(self, conversation: AssistantConversation) -> list[dict[str, str]]:
+    def history_for_llm(
+        self, conversation: AssistantConversation
+    ) -> list[dict[str, str]]:
         messages = list(conversation.messages)
         tail = messages[-settings.assistant_max_history_messages :]
-        history = [{"role": message.role, "content": message.content} for message in tail]
+        history = [
+            {"role": message.role, "content": message.content} for message in tail
+        ]
         if conversation.summary:
-            history.insert(0, {"role": "system", "content": f"Conversation summary: {conversation.summary}"})
+            history.insert(
+                0,
+                {
+                    "role": "system",
+                    "content": f"Conversation summary: {conversation.summary}",
+                },
+            )
         return history
 
-    def get_pending_action(self, conversation: AssistantConversation) -> dict | None:
+    def get_pending_action(
+        self, conversation: AssistantConversation
+    ) -> dict[str, Any] | None:
         if not conversation.pending_action_json:
             return None
-        return json.loads(conversation.pending_action_json)
+        loaded = json.loads(conversation.pending_action_json)
+        if not isinstance(loaded, dict):
+            return None
+        return loaded
 
-    def set_pending_action(self, conversation: AssistantConversation, action: dict | None) -> None:
+    def set_pending_action(
+        self, conversation: AssistantConversation, action: dict[str, Any] | None
+    ) -> None:
         conversation.pending_action_json = json.dumps(action) if action else None
         conversation.updated_at = _utc_now()
         self._db.commit()

@@ -43,7 +43,7 @@ class HashEmbeddingProvider(EmbeddingProvider):
 
 
 class GeminiEmbeddingProvider(EmbeddingProvider):
-    """Gemini API embeddings (`gemini-embedding-001`; `text-embedding-004` was retired)."""
+    """Gemini API embeddings (gemini-embedding-001; text-embedding-004 was retired)."""
 
     def __init__(self, api_key: str, model: str) -> None:
         from google import genai
@@ -80,7 +80,9 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
             )
         except Exception as exc:
             logger.warning("Gemini embedding failed (%s): %s", self._model, exc)
-            raise RuntimeError("The embedding service is temporarily unavailable.") from exc
+            raise RuntimeError(
+                "The embedding service is temporarily unavailable."
+            ) from exc
 
         return _embedding_values(response)
 
@@ -97,7 +99,7 @@ def _normalize_embedding_model(model: str) -> str:
     return cleaned
 
 
-def _embedding_values(response) -> list[float]:
+def _embedding_values(response: object) -> list[float]:
     embeddings = getattr(response, "embeddings", None) or []
     if not embeddings:
         raise RuntimeError("Empty embedding response from Gemini.")

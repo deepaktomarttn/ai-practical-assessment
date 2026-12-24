@@ -130,7 +130,12 @@ export function AssistantSidebar({
                 sx={{ m: 0, width: "100%" }}
               />
               {item.pending_confirmation ? (
-                <Chip label="Awaiting reply" size="small" color="warning" sx={{ mt: 0.5 }} />
+                <Chip
+                  label="Awaiting reply"
+                  size="small"
+                  color="warning"
+                  sx={{ mt: 0.5 }}
+                />
               ) : null}
             </ListItemButton>
           );

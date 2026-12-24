@@ -7,6 +7,7 @@ import logging
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Protocol
 
 from app.assistant.rag.chunking import KnowledgeChunk, load_knowledge_chunks
 from app.core.paths import RAG_INDEX_DIR, RAG_KNOWLEDGE_BASE_DIR
@@ -21,6 +22,10 @@ class RetrievalResult:
     score: float
 
 
+class KnowledgeRetrieverBackend(Protocol):
+    def retrieve(self, query: str, *, top_k: int = 4) -> list[RetrievalResult]: ...
+
+
 class LexicalKnowledgeRetriever:
     """Scores chunks by token overlap (offline fallback)."""
 
@@ -28,7 +33,9 @@ class LexicalKnowledgeRetriever:
         self._chunks = chunks
 
     @classmethod
-    def from_knowledge_dir(cls, knowledge_dir: Path | None = None) -> LexicalKnowledgeRetriever:
+    def from_knowledge_dir(
+        cls, knowledge_dir: Path | None = None
+    ) -> LexicalKnowledgeRetriever:
         directory = knowledge_dir or RAG_KNOWLEDGE_BASE_DIR
         return cls(load_knowledge_chunks(directory))
 
@@ -82,11 +89,11 @@ KnowledgeRetriever = LexicalKnowledgeRetriever
 LEXICAL_STRONG_SCORE = 4.0
 CHROMA_MIN_SCORE = 0.25
 
-_retriever_cache: LexicalKnowledgeRetriever | object | None = None
+_retriever_cache: KnowledgeRetrieverBackend | None = None
 
 
 def retrieve_for_query(query: str, *, top_k: int = 4) -> list[RetrievalResult]:
-    """Retrieve KB chunks; lexical-first avoids a Gemini embed call on typical policy FAQs."""
+    """Retrieve KB chunks; lexical-first avoids Gemini embed on typical policy FAQs."""
     from app.core.config import settings
 
     lexical = LexicalKnowledgeRetriever.from_knowledge_dir()
@@ -111,7 +118,9 @@ def retrieve_for_query(query: str, *, top_k: int = 4) -> list[RetrievalResult]:
     return chroma_hits if chroma_hits else lexical_hits
 
 
-def filter_weak_retrieval_results(results: list[RetrievalResult]) -> list[RetrievalResult]:
+def filter_weak_retrieval_results(
+    results: list[RetrievalResult],
+) -> list[RetrievalResult]:
     """Drop low-confidence lexical or Chroma hits."""
     if not results:
         return results
@@ -123,7 +132,7 @@ def filter_weak_retrieval_results(results: list[RetrievalResult]) -> list[Retrie
     return results
 
 
-def get_knowledge_retriever():
+def get_knowledge_retriever() -> KnowledgeRetrieverBackend:
     """Return Chroma retriever when configured and populated, else lexical fallback."""
     global _retriever_cache
     if _retriever_cache is not None:
@@ -137,7 +146,9 @@ def get_knowledge_retriever():
 
             chroma = ChromaKnowledgeRetriever.from_persist_dir()
             if chroma._collection.count() > 0:
-                logger.info("RAG using Chroma collection count=%s", chroma._collection.count())
+                logger.info(
+                    "RAG using Chroma collection count=%s", chroma._collection.count()
+                )
                 _retriever_cache = chroma
                 return _retriever_cache
         except Exception:

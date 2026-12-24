@@ -172,7 +172,12 @@ export function AppLayout() {
           <Divider sx={{ my: 1 }} />
           <Typography
             variant="caption"
-            sx={{ px: 2, display: "block", color: "rgba(255,255,255,0.45)", lineHeight: 1.45 }}
+            sx={{
+              px: 2,
+              display: "block",
+              color: "rgba(255,255,255,0.45)",
+              lineHeight: 1.45,
+            }}
           >
             Click a status count on the dashboard to open filtered tickets.
           </Typography>

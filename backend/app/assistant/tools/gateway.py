@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Protocol
+from typing import Any, NoReturn, Protocol
 
 from sqlalchemy.orm import Session
 
@@ -73,7 +73,9 @@ class InProcessTicketGateway:
         *,
         confirmed: bool = False,
     ) -> dict[str, Any]:
-        return self._tools.create_ticket(title, description, priority, confirmed=confirmed)
+        return self._tools.create_ticket(
+            title, description, priority, confirmed=confirmed
+        )
 
     def add_ticket_comment(self, ticket_id: int, comment: str) -> dict[str, Any]:
         return self._tools.add_ticket_comment(ticket_id, comment)
@@ -111,7 +113,7 @@ class UnavailableTicketGateway:
     def __init__(self, user_id: int) -> None:
         self._user_id = user_id
 
-    def _fail(self) -> None:
+    def _fail(self) -> NoReturn:
         raise ToolExecutionError(_MCP_UNAVAILABLE_MSG, retryable=True)
 
     def get_ticket_details(self, ticket_id: int) -> dict[str, Any]:

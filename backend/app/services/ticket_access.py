@@ -7,7 +7,7 @@ from app.models.user import User
 def user_can_view_ticket(user: User, ticket: Ticket) -> bool:
     """Return True when the user may read this ticket."""
     role = user.role.lower()
-    # Support agents and admins may look up any ticket (matches open ticket detail in the UI).
+    # Agents and admins may look up any ticket (matches ticket detail in the UI).
     if role in {"admin", "agent"}:
         return True
     if ticket.created_by == user.id:
